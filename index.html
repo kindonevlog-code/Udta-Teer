@@ -1,1 +1,43 @@
-
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tap Game</title>
+<style>
+body{margin:0;min-height:100vh;text-align:center;font-family:sans-serif;color:#fff;background:linear-gradient(135deg,#6a11cb,#2575fc)}
+button{font-size:20px;padding:12px 30px;border:0;border-radius:30px;background:#ffd93d}
+#box{position:relative;height:300px;margin:15px;background:#0003;border-radius:20px}
+#target{position:absolute;font-size:60px;display:none;left:40%;top:40%}
+#meme{max-width:80%;display:none;margin:15px auto}
+</style>
+</head>
+<body>
+<h1>😂 Tap Game</h1>
+<h2>Score: <span id="score">0</span></h2>
+<button id="start">Start</button>
+<div id="box"><div id="target">🤪</div></div>
+<img id="meme">
+<script>
+const $ = id => document.getElementById(id);
+let score = 0;
+function move(){
+  $("target").style.left = Math.random()*75+"%";
+  $("target").style.top = Math.random()*70+"%";
+}
+$("target").onpointerdown = () => { $("score").textContent = ++score; move(); };
+$("start").onclick = () => {
+  score = 0; $("score").textContent = 0;
+  $("meme").style.display = "none";
+  $("start").disabled = true;
+  $("target").style.display = "block";
+  setTimeout(() => {
+    $("target").style.display = "none";
+    $("start").disabled = false;
+    $("meme").src = "meme" + Math.ceil(Math.random()*3) + ".jpg";
+    $("meme").style.display = "block";
+  }, 15000);
+};
+</script>
+</body>
+</html>
