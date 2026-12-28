@@ -68,6 +68,15 @@ h1{color:#ffd23f;text-shadow:3px 4px 0 #1b2a44}
   <h1>Udta Teer</h1><div style="font-size:90px">🏹</div><h2>Tap karo, panga shuru!</h2><p>🔊 Awaaz on rakhna</p>
 </div>
 <div id="fx" style="position:fixed;top:30%;width:100%;text-align:center;z-index:4;font:900 56px sans-serif;color:#ffd23f;text-shadow:4px 4px 0 #b3261e,-3px -3px 0 #fff;pointer-events:none;display:none">💥<br>DHADAAM!</div>
+<script>
+addEventListener("error", e => {
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#b00020;color:#fff;padding:12px;font:14px monospace";
+  d.textContent = "Error: " + (e.message || (e.target.src + " load nahi hua"));
+  if (!e.message && e.target.tagName !== "SCRIPT") return;
+  document.body.append(d);
+}, true);
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -380,4 +389,100 @@ let beat = 0;
 setInterval(() => {
   if (!running || paused) return;
   const n = beat++ % 8;
-      a.rotation.z = side * (2.3 + Math.sin
+  if (n === 0 || n === 3 || n === 4) tone(140,.15,"sine",.35,50);
+  if (n % 2) tone(900,.03,"triangle",.05);
+  tone([392,440,494,440,587,494,440,392][n], .12, "triangle", .05);
+}, 170);
+function dance(time){
+  const d = time/170;
+  hero.arms.forEach((a,k) => {
+    const side = k ? 1 : -1;
+    a.rotation.x = 0;
+    a.rotation.z = side * (2.3 + Math.sin(d*Math.PI/2 + k*Math.PI)*.6);
+  });
+  hero.rotation.y = Math.sin(d*Math.PI/4)*.6;
+  hero.rotation.z = Math.sin(d*Math.PI/2)*.14;
+}
+let last = performance.now();
+function frame(now){
+  slow = now - last > 24 ? slow + 1 : Math.max(0, slow - 1);
+  if (slow > 40 && ratio > 1) { ratio = Math.max(1, ratio - .5); ren.setPixelRatio(ratio); resize(); slow = 0; }
+  const dt = Math.min((now-last)/1000, .05); last = now;
+  if (running && !paused) {
+    t += dt*12; update(dt);
+    hero.position.x += (lane*2.2 - hero.position.x) * Math.min(1, dt*14);
+    hero.position.y = jump > 0 ? Math.sin((1 - jump/.65)*Math.PI)*2 : 0;
+    hero.scale.y = slide > 0 ? .5 : 1;
+    [hero].forEach(p => {
+      p.legs.forEach((l,k) => l.rotation.x = Math.sin(t + k*Math.PI)*.9);
+      p.knees.forEach((n,k) => n.rotation.x = -Math.max(0, Math.cos(t + k*Math.PI))*1.4);
+      p.arms.forEach((a,k) => a.rotation.x = -Math.sin(t + k*Math.PI)*.9);
+    });
+    hero.shadow.position.y = (.03 - hero.position.y) / hero.scale.y;
+  }
+  if (!crashed && !paused) dance(now); else if (crashed) hero.rotation.y = hero.rotation.z = 0;
+  for (const c of chasing) {
+    c.a.visible = !crashed && back < 7;
+    c.a.scale.set(.8,.8,.8);
+    if (!paused) c.a.position.set(hero.position.x + c.dx + Math.sin(now/300 + c.k)*.25,
+      1.4 + Math.sin(now/220 + c.k*2)*.5, back + Math.sin(now/500 + c.k*1.3));
+  }
+  // shuru mein aur thokar ke baad paas, warna camera ke peeche
+  if (running && !paused) back += ((dist < 60 || danger > 0 ? 3 : 12) - back) * Math.min(1, dt*2);
+  if (crashed) chaser.position.set(hero.position.x, .9, Math.max(1.4, chaser.position.z - dt*12));
+  else if (!paused) chaser.position.set(chaser.position.x + (hero.position.x - chaser.position.x)*dt*3, 1.3 + Math.sin(now/200)*.25, back + Math.sin(now/600)*.3);
+  cam.position.set(hero.position.x*.6, 5.2, 7.5);
+  cam.lookAt(hero.position.x*.6, .8, -6);
+  if (crashed) { cam.position.set(hero.position.x+2.8, 2.6, 3.8); cam.lookAt(hero.position.x, 1, 0); }
+  ren.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+
+function input(a){
+  if (!running || paused) return;
+  if (a === "left") lane = Math.max(-1, lane-1);
+  if (a === "right") lane = Math.min(1, lane+1);
+  if (a === "up" && jump === 0) { jump = .65; slide = 0; play("jump"); }
+  if (a === "down") { slide = .7; jump = 0; ; }
+}
+let sx = null, sy;
+addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+addEventListener("pointermove", e => {
+  if (sx === null) return;
+  const dx = e.clientX-sx, dy = e.clientY-sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+  input(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+  sx = null;
+});
+addEventListener("pointerup", () => sx = null);
+addEventListener("keydown", e => input({ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"}[e.key]));
+$("go").onclick = () => { $("intro").pause(); $("intro").style.display = "none"; start(); };
+for (const id of ["mute","pause"]) $(id).addEventListener("pointerdown", e => e.stopPropagation());
+$("mute").onclick = () => {
+  muted = !muted; $("intro").muted = muted; $("mute").textContent = muted ? "🔇" : "🔊";
+  if (muted && window.speechSynthesis) speechSynthesis.cancel();
+};
+$("pause").onclick = () => {
+  if (!running) return;
+  paused = !paused; $("pause").textContent = paused ? "▶" : "⏸";
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && running) { paused = true; $("pause").textContent = "▶"; }
+});
+const home = { title: $("title").innerHTML, msg: $("msg").innerHTML };
+let storyOpen = false;
+$("tap").onclick = () => { $("tap").style.display = "none"; muted = false; $("mute").textContent = "🔊"; $("intro").muted = false; $("intro").play().catch(() => {}); };
+$("story").onclick = () => {
+  if (crashed) {
+    crashed = false; $("meme").style.display = "none"; $("intro").style.display = "block"; $("intro").play().catch(() => {}); $("title").innerHTML = home.title; $("msg").innerHTML = home.msg;
+    $("go").textContent = "▶ Bhaago!"; $("story").textContent = "📖 Kahani & Controls";
+    return;
+  }
+  storyOpen = !storyOpen;
+  $("msg").innerHTML = storyOpen ? "Udta teer Pintu ke peeche pad gaya!<br><br>← → lane badlo · ↑ kood · ↓ slide<br>🪙 Coin pakdo<br>⚡ Rare token = ek takkar maaf" : home.msg;
+  $("story").textContent = storyOpen ? "‹ Wapas" : "📖 Kahani & Controls";
+};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
