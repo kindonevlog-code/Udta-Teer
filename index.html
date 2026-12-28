@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Samosa Bhaag</title>
+<title>Udta Teer</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
 canvas{display:block}
@@ -28,22 +28,46 @@ h1{font-size:52px;line-height:1.1}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:340px;margin:10px 0}
 .stats div{background:#fff3d6;color:#4a2414;border-radius:12px;padding:6px;font-weight:800;font-size:24px}
 .stats small{display:block;font-size:12px}
+.chip{background:#14083acc;border-color:#39f0ff;box-shadow:0 0 14px #39f0ff88;border-radius:30px}
+#views{left:50%;transform:translateX(-50%);top:70px;font-size:30px;white-space:nowrap}
+#count{left:10px;top:12px;font-size:14px}
+#bar{display:none}
+.icon{background:#14083a;border-bottom-color:#39f0ff;border-radius:50%}
+#go{background:#ff2e88;border-bottom-color:#8c0f45;border-radius:40px}
+#story{border-radius:40px}
+h1{color:#39f0ff;text-shadow:3px 4px 0 #ff2e88}
+#panel{background:linear-gradient(#0000 25%,#14083af0 60%)}
+#say{background:#14083a;color:#fff;border-color:#ff2e88}
+.chip{background:#1b2a44;border:0;box-shadow:0 4px 0 #0005;border-radius:12px;font-size:22px}
+#views{left:auto;transform:none;right:10px;top:10px;font-size:28px}
+#coins{right:10px;top:74px}
+#count{top:74px;left:10px;font-size:13px}
+.icon{background:#3fa9e8;border:3px solid #fff;border-radius:12px}
+#pause{left:10px;right:auto}#mute{left:68px;right:auto}
+h1{color:#ffd23f;text-shadow:3px 4px 0 #1b2a44}
 </style>
 </head>
 <body>
 <div class="chip" id="views">👁 0</div>
-<div class="chip" id="count">🥟 0</div>
+<div class="chip" id="count">🎯 0</div>
+<div class="chip" id="coins">0 🪙</div>
 <div id="bar"><div id="fill"></div></div>
 <button class="icon" id="mute" aria-label="Sound">🔊</button>
 <button class="icon" id="pause" aria-label="Pause">⏸</button>
 <div id="chat"></div>
 <div id="say"></div>
+<video id="intro" src="intro.mp4" loop playsinline preload="auto" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#14083a"></video>
 <div id="panel">
   <img id="meme" alt="meme">
-  <h1 id="title">Samosa Bhaag</h1>
-  <div id="msg">Swipe left/right: lane · upar: kood · neeche: slide<br>Pappu Halwai ke paise baaki hain. Bhaago!</div>
+  <h1 id="title">Udta Teer</h1>
+  <div id="msg">Swipe left/right: lane · upar: kood · neeche: slide<br>Peeche teer hai, saamne aafat. Nacho aur bhaago!</div>
   <button id="go">▶ Bhaago!</button>
+  <button id="story" style="margin-top:10px;background:#fff3d6;color:#4a2414;border-bottom-color:#7a4a12">📖 Kahani &amp; Controls</button>
 </div>
+<div id="tap" style="position:fixed;inset:0;z-index:5;background:#1a0a04cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+  <h1>Udta Teer</h1><div style="font-size:90px">🏹</div><h2>Tap karo, panga shuru!</h2><p>🔊 Awaaz on rakhna</p>
+</div>
+<div id="fx" style="position:fixed;top:30%;width:100%;text-align:center;z-index:4;font:900 56px sans-serif;color:#ffd23f;text-shadow:4px 4px 0 #b3261e,-3px -3px 0 #fff;pointer-events:none;display:none">💥<br>DHADAAM!</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -53,20 +77,51 @@ scene.background = new THREE.Color(0x7cc6f5);
 scene.fog = new THREE.Fog(0xbfe0f5, 35, 90);
 const cam = new THREE.PerspectiveCamera(65, 1, .1, 200);
 const ren = new THREE.WebGLRenderer({antialias:true});
-ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+let ratio = Math.min(devicePixelRatio, 3), slow = 0;
+ren.setPixelRatio(ratio);
 document.body.prepend(ren.domElement);
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+function texture(w, h, paint){
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  paint(cv.getContext("2d")); return new THREE.CanvasTexture(cv);
+}
+scene.background = texture(2, 256, c => {
+  const g = c.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,"#1f86e8"); g.addColorStop(.45,"#9fd6ff"); g.addColorStop(1,"#e8f6ff");
+  c.fillStyle = g; c.fillRect(0,0,2,256);
+});
+scene.fog.color.set(0xbfe3ff);
 function resize(){ ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 1));
+scene.add(new THREE.HemisphereLight(0xfff1dd, 0x775533, .75));
+const sun = new THREE.DirectionalLight(0xffe0b0, .7);
+sun.position.set(-8, 14, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-12, right:12, top:25, bottom:-25});
+scene.add(sun);
+for (let i = 0; i < 7; i++)
+  for (let k = 0; k < 3; k++) {
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(2 - k*.3, 10, 8), new THREE.MeshBasicMaterial({color:0xffffff, fog:false}));
+    cloud.position.set(-36 + i*12 + k*2.2, 18 + (i%3)*4 + (k%2), -95); cloud.scale.y = .6; scene.add(cloud);
+  }
 
 function mesh(geo, color, px, py, pz, parent=scene){
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color}));
-  m.position.set(px, py, pz); parent.add(m); return m;
+  m.position.set(px, py, pz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 const box = (w,h,d,c,px,py,pz,p) => mesh(new THREE.BoxGeometry(w,h,d), c, px, py, pz, p);
 const ball = (r,c,px,py,pz,p) => mesh(new THREE.SphereGeometry(r,12,10), c, px, py, pz, p);
 
-box(9,.2,200,0xe8b878,0,-.1,-80);
+const road = box(9,.2,200,0xffffff,0,-.1,-80);
+road.material.map = texture(128, 128, c => {
+  c.fillStyle = "#6b6470"; c.fillRect(0,0,128,128);
+  for (let i = 0; i < 900; i++) { c.fillStyle = Math.random() < .5 ? "#5a5460" : "#7d7682"; c.fillRect(Math.random()*128, Math.random()*128, 2, 2); }
+});
+road.material.map.wrapS = road.material.map.wrapT = THREE.RepeatWrapping;
+road.material.map.repeat.set(3, 60);
+const kerbs = [];
+for (let i = 0; i < 60; i++)
+  for (const kx of [-4.6,4.6]) kerbs.push(box(.3,.25,1.5, i%2 ? 0x222222 : 0xffd23f, kx,.1,-i*1.5));
 box(30,.2,200,0xc99a62,0,-.25,-80);
 
 const moving = [];
@@ -76,40 +131,119 @@ for (let i = 0; i < 24; i++) {
   box(1.2,.2,4, pick([0xffffff,0xe63946,0x2a9d8f]), -side*1.9,2,0,g);
   for (let y = 3; y < h; y += 1.6)
     for (const z of [-1.5,1.5]) box(.1,.9,1,0x3b2a20,-side*1.52,y,z,g);
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64;
+  const cx = cv.getContext("2d");
+  cx.fillStyle = pick(["#b3261e","#14532d","#1e3a8a"]); cx.fillRect(0,0,256,64);
+  cx.fillStyle = "#ffe066"; cx.font = "bold 34px sans-serif"; cx.textAlign = "center";
+  cx.fillText(pick(["CHAI ADDA","जलेबी","MOBILE REPAIR","तीर कमान","LASSI CORNER"]),128,44,240);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+  sign.position.set(-side*1.52,2.8,0); sign.rotation.y = -side*Math.PI/2; g.add(sign);
+  if (i%3 === 0) { box(.3,2,.3,0x7a4a22,-side*2,1,3.3,g); ball(.9,0x3fa34d,-side*2,2.5,3.3,g); }
   g.position.set(side*6.5, 0, -Math.floor(i/2)*7);
   scene.add(g); moving.push(g);
+}
+for (let i = 0; i < 6; i++) {
+  const g = new THREE.Group();
+  box(10,.03,.03,0x333333,0,5.6,0,g);
+  for (let k = 0; k < 14; k++) {
+    const flag = mesh(new THREE.ConeGeometry(.2,.45,3), [0xff5d5d,0xffd23f,0x3fc445,0x4a90d9][k%4], -4.6+k*.7,5.35,0,g);
+    flag.rotation.x = Math.PI;
+  }
+  g.position.z = -i*14; scene.add(g); moving.push(g);
 }
 const stripes = [];
 for (let i = 0; i < 30; i++)
   for (const lx of [-1.1,1.1]) stripes.push(box(.1,.02,1.5,0xffffff,lx,.02,-i*3));
 
 function person(shirt, pant){
-  const g = new THREE.Group();
-  box(.8,.9,.5,shirt,0,1.2,0,g);
-  ball(.35,0xc68642,0,2,0,g);
-  ball(.37,0x222222,0,2.12,.06,g);
-  g.legs = [-.22,.22].map(x => {
-    const hip = new THREE.Group(); hip.position.set(x,.75,0);
-    box(.25,.75,.25,pant,0,-.37,0,hip); g.add(hip); return hip;
+  const g = new THREE.Group(), skin = 0xc68642, hair = 0x1c120c;
+  const tube = (r1,r2,h,c,y,p) => mesh(new THREE.CylinderGeometry(r1,r2,h,14), c, 0,y,0, p);
+  const joint = (x,y,p) => { const j = new THREE.Group(); j.position.set(x,y,0); p.add(j); return j; };
+  // dhad, kandhe, kamar, gardan
+  tube(.36,.27,.8,shirt,1.28,g).scale.z = .65;
+  ball(.36,shirt,0,1.67,0,g).scale.set(1,.45,.65);
+  tube(.27,.25,.2,pant,.83,g).scale.z = .7;
+  tube(.11,.12,.18,skin,1.88,g);
+  // sir, baal, kaan, aankh, naak
+  ball(.27,skin,0,2.12,0,g).scale.y = 1.15;
+  ball(.29,hair,0,2.21,.05,g).scale.y = .95;
+  for (const x of [-.27,.27]) ball(.06,skin,x,2.09,0,g);
+  for (const x of [-.09,.09]) ball(.035,hair,x,2.14,-.26,g);
+  ball(.05,skin,0,2.06,-.28,g);
+  g.knees = [];
+  g.legs = [-.16,.16].map(x => {
+    const hip = joint(x,.85,g);
+    tube(.14,.11,.42,pant,-.21,hip);
+    const knee = joint(0,-.42,hip); g.knees.push(knee);
+    ball(.11,pant,0,0,0,knee); tube(.11,.08,.38,pant,-.19,knee);
+    ball(.13,0xf5f5f5,0,-.39,-.08,knee).scale.set(.9,.65,1.6);
+    return hip;
   });
+  g.arms = [-.43,.43].map(x => {
+    const sh = joint(x,1.62,g); sh.rotation.z = Math.sign(x)*.12;
+    ball(.12,shirt,0,0,0,sh); tube(.11,.09,.36,shirt,-.18,sh);
+    const elbow = joint(0,-.36,sh); elbow.rotation.x = 1.1;
+    tube(.08,.06,.34,skin,-.17,elbow); ball(.08,skin,0,-.37,0,elbow);
+    return sh;
+  });
+  const sd = new THREE.Mesh(new THREE.CircleGeometry(.5,20),
+    new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.2}));
+  sd.rotation.x = -Math.PI/2; sd.position.y = .03; g.add(sd); g.shadow = sd;
   scene.add(g); return g;
 }
 const hero = person(0xffc300, 0x1d4ed8);
 box(.55,.6,.3,0xe85d04,0,1.25,.4,hero);
-const chaser = person(0xffffff, 0x444444);
-const ladle = box(.08,1.3,.08,0xbbbbbb,.6,1.7,-.2,chaser);
-ball(.25,0xbbbbbb,0,.7,0,ladle);
+ball(.3,0xe63946,0,2.32,.03,hero).scale.y = .55;
+const chaser = arrow(scene, 0, 1.3, 3);
+chaser.scale.set(2,2,2);
 
+function arrow(p, px, py, pz){
+  const a = new THREE.Group(); a.position.set(px,py,pz); p.add(a);
+  box(.09,.09,1.3,0x8b5a2b,0,0,0,a); ball(.14,0xe63946,0,0,-.7,a);
+  for (const x of [-.12,.12]) box(.04,.3,.35,0xffd23f,x,0,.6,a).rotation.z = x*4;
+  return a;
+}
+let stuck = [];
+const sleepers = [];
+for (const l of [-2.2,0,2.2]) {
+  for (const dx of [-.55,.55]) box(.1,.12,200,0x9aa3ad,l+dx,.06,-80);
+  for (let i = 0; i < 90; i++) sleepers.push(box(1.5,.06,.3,0x5a3a22,l,.03,-i));
+}
+const coinTex = texture(128, 128, c => {
+  c.fillStyle = "#ffb300"; c.fillRect(0,0,128,128);
+  c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(64,64,50,0,7); c.fill();
+  c.fillStyle = "#fff3a0"; c.beginPath();
+  for (let k = 0; k < 10; k++) { const r = k%2 ? 17 : 40, q = k*Math.PI/5 - Math.PI/2; c.lineTo(64+r*Math.cos(q), 64+r*Math.sin(q)); }
+  c.fill();
+});
 function makeItem(type){
   const g = new THREE.Group();
-  if (type === "samosa") mesh(new THREE.ConeGeometry(.4,.6,3), 0xe09f3e, 0,.8,0, g);
+  if (type === "coin") {
+    const m = mesh(new THREE.CylinderGeometry(.48,.48,.14,24), 0xffffff, 0,1,0, g);
+    m.rotation.x = Math.PI/2; m.material.map = coinTex; m.material.emissive.set(0x664400);
+  }
+  if (type === "train") {
+    const col = pick([0xf4f6fa,0xc0392b,0x2d7dd2]);
+    box(1.9,2.4,8,col,0,1.5,0,g); box(1.6,.25,7.6,0x333a44,0,2.82,0,g);
+    box(1.4,.9,.05,0x6fd6ff,0,2,4.03,g);
+    for (const x of [-.6,.6]) ball(.13,0xfff3a0,x,.75,4,g).material.emissive.set(0xffdd66);
+    for (let z = -3; z <= 3; z += 1.5) for (const x of [-.96,.96]) box(.04,.8,1,0x6fd6ff,x,1.9,z,g);
+  }
+  if (type === "token") {
+    mesh(new THREE.OctahedronGeometry(.55), 0xffe600, 0,1.1,0, g).material.emissive.set(0xaa8800);
+    mesh(new THREE.TorusGeometry(.8,.06,8,24), 0x39f0ff, 0,1.1,0, g).material.emissive.set(0x1188aa);
+  }
+  if (type === "cow") { box(1,.8,1.6,0xf5f0e6,0,1,0,g); box(.6,.6,.6,0xf5f0e6,0,1.55,.9,g); box(.5,.3,.2,0xe8a09a,0,1.4,1.25,g); box(1.02,.4,.5,0x5a3a22,0,1.15,-.2,g);
+    for (const x of [-.35,.35]) { for (const z of [-.6,.6]) box(.2,.7,.2,0xd9d0c0,x,.35,z,g); mesh(new THREE.ConeGeometry(.08,.3,8),0x8b7355,x*.6,2,.9,g); } }
   if (type === "jump") { box(1.8,.3,.3,0xe63946,0,.7,0,g); for (const x of [-.7,.7]) box(.15,.7,.15,0x8b5a2b,x,.35,0,g); }
   if (type === "slide") { box(2,1,.2,0xff7b00,0,2,0,g); for (const x of [-1,1]) box(.12,2.5,.12,0x8b5a2b,x,1.25,0,g); }
-  if (type === "auto") { box(1.6,1,2,0x2a9d3f,0,.8,0,g); box(1.7,.6,1.8,0xffd23f,0,1.6,0,g); for (const x of [-.7,.7]) ball(.3,0x222222,x,.3,.7,g); }
+  if (type === "auto") { box(1.6,1,2,0x2a9d3f,0,.8,0,g); box(1.7,.6,1.8,0xffd23f,0,1.6,0,g); for (const x of [-.7,.7]) ball(.3,0x222222,x,.3,.7,g); box(1.2,.4,.05,0x9fd8ff,0,1.65,.93,g); for (const x of [-.55,.55]) ball(.12,0xff3b30,x,.8,1.02,g); }
   scene.add(g); return g;
 }
 
-let lane, jump, slide, items = [], dist, views, count, meter, fire, speed, gap, chatT, t = 0, running = false, best = 0, audio;
+let coins = 0, danger = 0, back = 3, nextToken, lane, jump, slide, items = [], dist, views, count, meter, fire, speed, gap, chatT, t = 0, running = false, best = 0, audio, crashed = false;
+try { best = +localStorage.getItem("teerBestM") || 0; } catch (e) {}
 
 let muted = false, paused = false, step16 = 0, noiseBuf;
 
@@ -135,56 +269,68 @@ function noise(d, vol){
 }
 const sounds = { coin: new Audio("coin.mp3"), jump: new Audio("jump.mp3") };
 for (const a of Object.values(sounds)) a.preload = "auto";
-function play(name){
+function beepSound(n){
+  if (n === "coin") { tone(988,.08,"square",.15); setTimeout(() => tone(1319,.2,"square",.15), 70); }
+  else tone(250,.25,"sine",.35,750);
+}
+function play(n){
   if (muted) return;
-  const a = sounds[name];
+  const a = sounds[n];
+  if (a.error) return beepSound(n);
   a.currentTime = 0;
-  a.play().catch(() => {});
+  a.play().catch(() => beepSound(n));
 }
 function say(text){
-  $("say").textContent = "Pappu Halwai: " + text; $("say").style.display = "block";
+  $("say").textContent = "Teer: " + text; $("say").style.display = "block";
   setTimeout(() => $("say").style.display = "none", 2500);
 }
 
 function start(){
   items.forEach(i => scene.remove(i.o)); items = [];
   lane = jump = slide = dist = views = count = meter = fire = gap = chatT = 0;
-  speed = 14; running = true; paused = false; step16 = 0; $("pause").textContent = "⏸";
+  coins = 0; danger = 0; back = 3; speed = 14; nextToken = 40 + Math.random()*40; running = true; stuck.forEach(a => hero.remove(a)); stuck = []; crashed = false; $("fx").style.display = "none"; paused = false; step16 = 0; $("pause").textContent = "⏸";
   hero.rotation.x = 0; hero.position.x = 0;
   $("chat").innerHTML = ""; $("panel").style.display = "none";
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   audio.resume();
-  say("Oye! Paise de ke ja!");
+  say("Ruk ja! Aa raha hoon! 🏹");
 }
 
 function over(){
-  running = false;  say("Ab bartan dho ke jaana!");
+  running = false;  say("Aur lega panga?");
   hero.rotation.x = -1.3;
-  best = Math.max(best, Math.floor(views));
+  best = Math.max(best, Math.floor(dist));
+  try { localStorage.setItem("teerBestM", best); } catch (e) {}
+  crashed = true; $("fx").style.display = "block"; setTimeout(() => $("fx").style.display = "none", 1100);
+  if (navigator.vibrate) navigator.vibrate(200);
+  $("story").textContent = "🏠 Menu";
   $("title").textContent = "Dhadaam! 💥";
-  $("msg").innerHTML = `<div class="stats"><div>${Math.floor(views)}<small>Views</small></div><div>${count}<small>Samose</small></div><div>${Math.floor(dist)} m<small>Bhaage</small></div><div>${best}<small>Best views</small></div></div>`;
+  $("msg").innerHTML = `<div class="stats"><div>${Math.floor(dist)} m<small>Is baar</small></div><div>${Math.floor(best)} m<small>Record</small></div><div>${coins} 🪙<small>Coins</small></div></div>`;
   $("go").textContent = "↻ Phir se bhaago";
   const m = $("meme");
   m.onload = () => m.style.display = "block";
   m.onerror = () => m.style.display = "none";
   m.src = "meme" + Math.ceil(Math.random()*3) + ".jpg";
-  setTimeout(() => $("panel").style.display = "flex", 700);
+  setTimeout(() => $("panel").style.display = "flex", 1300);
 }
 
 function update(dt){
   speed += dt*.25;
   const v = speed * (fire > 0 ? 1.4 : 1), step = v*dt;
-  dist += step; views += step * (fire > 0 ? 2 : 1);
+  danger -= dt; dist += step; views += step * (fire > 0 ? 2 : 1);
   fire = Math.max(0, fire-dt); jump = Math.max(0, jump-dt); slide = Math.max(0, slide-dt);
 
+  road.material.map.offset.y += step * 60/200;
+  for (const k of kerbs) { k.position.z += step; if (k.position.z > 5) k.position.z -= 90; }
   for (const o of moving) { o.position.z += step; if (o.position.z > 8) o.position.z -= 84; }
   for (const s of stripes) { s.position.z += step; if (s.position.z > 5) s.position.z -= 90; }
 
   gap -= step;
   if (gap <= 0) {
     const l = pick([-1,0,1]);
-    const type = pick(["jump","slide","auto","samosa","samosa","samosa"]);
-    const n = type === "samosa" ? 4 : 1;
+    let type = pick(["jump","slide","auto","train","train","coin","coin","coin"]);
+    if (dist >= nextToken) { type = "token"; nextToken = dist + 300 + Math.random()*250; }
+    const n = type === "coin" ? 5 : 1;
     for (let k = 0; k < n; k++) {
       const o = makeItem(type);
       o.position.set(l*2.2, 0, -60 - k*1.8);
@@ -192,16 +338,23 @@ function update(dt){
     }
     gap = 13;
   }
+  for (const p of sleepers) { p.position.z += step; if (p.position.z > 5) p.position.z -= 90; }
   for (const i of items) {
     i.o.position.z += step;
-    if (i.type === "samosa") i.o.rotation.y += dt*4;
-    if (i.done || Math.abs(i.o.position.z) > .9 || Math.abs(i.l*2.2 - hero.position.x) > 1) continue;
-    if (i.type === "samosa") {
-      if (hero.position.y > 1.2) continue;
-      i.done = true; i.o.visible = false; count++; views += 12; play("coin");
-      if (fire === 0 && ++meter >= 15) { meter = 0; fire = 6; say("Arre, mirchi kha li kya?"); }
-    } else if (fire > 0) { i.done = true; i.o.visible = false; ; }
-    else if (!(i.type === "jump" && hero.position.y > .7) && !(i.type === "slide" && slide > 0)) return over();
+    if (i.type === "coin" || i.type === "token") i.o.rotation.y += dt*4;
+    if (i.done || Math.abs(i.o.position.z) > (i.type === "train" ? 4 : .9) || Math.abs(i.l*2.2 - hero.position.x) > 1) continue;
+    if (i.type === "coin") {
+      if (hero.position.y < 1.3) { i.done = true; i.o.visible = false; coins++; play("coin"); }
+    }
+    else if (i.type === "token") {
+      i.done = true; i.o.visible = false; count = 1; play("coin"); say("⚡ Ek takkar maaf!");
+    }
+    else if (!(i.type === "jump" && hero.position.y > .7) && !(i.type === "slide" && slide > 0)) {
+      i.done = true; i.o.visible = false;
+      if (count) { count = 0; tone(600,.4,"sawtooth",.2,80); say("Bach gaya! Shield khatam 😅"); }
+      else if (danger > 0) return over();
+      else { danger = 8; tone(300,.5,"sawtooth",.25,60); say("Sambhal ke! Teer paas aa gaya! 🏹"); }
+    }
   }
   items = items.filter(i => { if (i.o.position.z < 8) return true; scene.remove(i.o); return false; });
 
@@ -209,66 +362,22 @@ function update(dt){
   if (chatT <= 0) {
     const p = document.createElement("div");
     p.textContent = pick(["chai_lover","desi_tadka","golu_07","priya.eats"]) + ": " +
-      pick(["Bhai bhaag! 😂","Paise de de yaar","Samosa kitne ka?","LEGEND 🔥","Pichhe dekh!"]);
+      pick(["Bhai bhaag! 😂","Paise de de yaar","Teer kidhar laga? 😂","LEGEND 🔥","Pichhe dekh!"]);
     $("chat").append(p);
     if ($("chat").children.length > 4) $("chat").firstChild.remove();
     chatT = 1.5;
   }
-  $("views").textContent = "👁 " + Math.floor(views);
-  $("count").textContent = "🥟 " + count;
+  $("views").textContent = "⭐ " + String(Math.floor(dist)).padStart(5,"0");
+  $("coins").textContent = coins + " 🪙";
+  $("count").textContent = count ? "⚡ SHIELD ON" : "⚡ khaali";
   $("fill").style.width = (fire > 0 ? fire/6 : meter/15)*100 + "%";
 }
 
-let last = performance.now();
-function frame(now){
-  const dt = Math.min((now-last)/1000, .05); last = now;
-  if (running && !paused) {
-    t += dt*12; update(dt);
-    hero.position.x += (lane*2.2 - hero.position.x) * Math.min(1, dt*14);
-    hero.position.y = jump > 0 ? Math.sin((1 - jump/.65)*Math.PI)*2 : 0;
-    hero.scale.y = slide > 0 ? .5 : 1;
-    [hero, chaser].forEach(p => p.legs.forEach((l,k) => l.rotation.x = Math.sin(t + k*Math.PI)*.9));
-  }
-  chaser.position.x += (hero.position.x - chaser.position.x) * dt*4;
-  chaser.position.z = !running ? 1.5 : dist < 60 ? 2.8 : Math.min(9, chaser.position.z + dt*3);
-  cam.position.set(hero.position.x*.5, 4.5, 7);
-  cam.lookAt(hero.position.x*.5, 1.2, -6);
-  ren.render(scene, cam);
-  requestAnimationFrame(frame);
-}
-
-function input(a){
+// peecha karte teer
+const chasing = [-1.1,-.4,.4,1.1,0].map((dx,k) => ({ a: arrow(scene, 0, 2, 3), dx, k }));
+// naach ka dhol
+let beat = 0;
+setInterval(() => {
   if (!running || paused) return;
-  if (a === "left") lane = Math.max(-1, lane-1);
-  if (a === "right") lane = Math.min(1, lane+1);
-  if (a === "up" && jump === 0) { jump = .65; slide = 0; play("jump"); }
-  if (a === "down") { slide = .7; jump = 0; ; }
-}
-let sx = null, sy;
-addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
-addEventListener("pointermove", e => {
-  if (sx === null) return;
-  const dx = e.clientX-sx, dy = e.clientY-sy;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
-  input(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-  sx = null;
-});
-addEventListener("pointerup", () => sx = null);
-addEventListener("keydown", e => input({ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"}[e.key]));
-$("go").onclick = start;
-for (const id of ["mute","pause"]) $(id).addEventListener("pointerdown", e => e.stopPropagation());
-$("mute").onclick = () => {
-  muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊";
-  if (muted && window.speechSynthesis) speechSynthesis.cancel();
-};
-$("pause").onclick = () => {
-  if (!running) return;
-  paused = !paused; $("pause").textContent = paused ? "▶" : "⏸";
-};
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && running) { paused = true; $("pause").textContent = "▶"; }
-});
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
+  const n = beat++ % 8;
+      a.rotation.z = side * (2.3 + Math.sin
