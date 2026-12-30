@@ -47,6 +47,25 @@ h1{color:#39f0ff;text-shadow:3px 4px 0 #ff2e88}
 #pause{left:10px;right:auto}#mute{left:68px;right:auto}
 h1{color:#ffd23f;text-shadow:3px 4px 0 #1b2a44}
 </style>
+<style>
+#panel{background:linear-gradient(#14083a88,#0000 22%,#0000 52%,#14083af2 76%);padding:16px}
+#title{position:absolute;top:70px;font-size:48px;background:linear-gradient(#fff36b,#ff8a00);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3b0a6e)}
+#go{width:min(100%,330px);font-size:30px;border-radius:22px;background:linear-gradient(#7dff5a,#13a538);box-shadow:0 7px 0 #0b6b25;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{transform:scale(1.05)}} @keyframes rise{from{opacity:0;transform:translateY(30px)}}
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(100%,420px);margin-top:16px}
+#nav button{margin:0!important;padding:10px 2px;font-size:12px;border-radius:16px;background:linear-gradient(#5cc8ff,#2563eb)!important;color:#fff!important}
+#top{position:absolute;top:14px;right:14px;display:flex;gap:8px}
+.pill{background:#14083acc;color:#fff;border:2px solid #ffd23f;border-radius:99px;padding:6px 14px;font-weight:800}
+.chip{border:2px solid #ffd23f;border-radius:99px;background:linear-gradient(#3b1d8f,#14083a);color:#fff}
+#modal{animation:rise .3s;background:linear-gradient(160deg,#2b0f6bf7,#0b0524f7)!important}
+#modal button{width:min(100%,340px);border-radius:16px}
+#modal h2{margin:4px;color:#ffd23f;font-size:30px}
+#modal.show{background:linear-gradient(#14083acc,#0000 20%,#0000 52%,#14083af5 66%)!important;justify-content:flex-end}
+#modal.show h2{margin-bottom:auto}
+#cards{display:flex;gap:10px;overflow-x:auto;width:100%;flex:none;padding:4px}
+#cards button{width:104px;flex:none;padding:6px;font-size:13px}
+#cards img{width:100%;border-radius:10px;display:block}
+</style>
 </head>
 <body>
 <div class="chip" id="views">👁 0</div>
@@ -655,7 +674,7 @@ function frame(now){
     });
     hero.shadow.position.y = (.03 - hero.position.y) / hero.scale.y;
   }
-  if (!running) dance(now); else { hero.rotation.y = hero.rotation.z = 0; hero.arms.forEach((a,k) => a.rotation.z = k ? .12 : -.12); }
+  if (!running) { if (!crashed || page === "chars") { hero.rotation.set(0, page === "chars" ? now/900 : Math.PI + Math.sin(now/1200)*.35, 0); hero.position.set(0, Math.sin(now/500)*.04, 0); hero.arms.forEach((a,k) => a.rotation.z = k ? .2 : -.2); } } else { hero.rotation.y = hero.rotation.z = 0; hero.arms.forEach((a,k) => a.rotation.z = k ? .12 : -.12); }
   $("fly").style.display = running ? "" : "none";
   for (const c of chasing) {
     c.a.visible = !crashed && back < 7;
@@ -670,6 +689,7 @@ function frame(now){
   cam.position.set(hero.position.x*.6, 5.2 + hero.position.y*.35, 7.5);
   cam.lookAt(hero.position.x*.6, .8, -6);
   if (crashed) { cam.position.set(hero.position.x+2.8, 2.6, 3.8); cam.lookAt(hero.position.x, 1, 0); }
+  if (!running && (!crashed || page === "chars")) { cam.position.set(0, 2.5, 6); cam.lookAt(0, page === "chars" ? .5 : 1.3, 0); }
   ren.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -706,35 +726,71 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && running) { paused = true; $("pause").textContent = "▶"; }
 });
 const home = { title: $("title").innerHTML, msg: $("msg").innerHTML };
+let page = "home", pics = [];
+const el = (tag, text, parent) => { const e = document.createElement(tag); if (text) e.textContent = text; parent.append(e); return e; };
+function show(name){
+  page = name; const m = $("modal"); m.innerHTML = ""; m.className = name === "chars" ? "show" : "";
+  m.style.display = name === "home" ? "none" : "flex"; $("panel").style.visibility = name === "home" ? "" : "hidden";
+  $("wallet").textContent = "🪙 " + S.bank; return m;
+}
+function look(n){ const keep = S.sel; S.sel = n; makeHero(); S.sel = keep; }
+function snapshots(){
+  if (pics.length) return;
+  const c = document.createElement("canvas"); c.width = 120; c.height = 150;
+  CH.forEach((_, n) => {
+    look(n); hero.rotation.y = Math.PI; cam.position.set(0, 1.8, 3.6); cam.lookAt(0, 1.3, 0); ren.render(scene, cam);
+    const src = ren.domElement, h = src.height*.7, w = h*.8;
+    c.getContext("2d").drawImage(src, (src.width-w)/2, (src.height-h)/2, w, h, 0, 0, 120, 150); pics[n] = c.toDataURL();
+  });
+  makeHero();
+}
 function menu(kind){
-  const m = $("modal"); m.style.display = "flex"; m.innerHTML = "";
-  const add = (text, fn, off) => { const b = document.createElement("button"); b.textContent = text; b.style.fontSize = "17px"; b.disabled = !!off; b.style.opacity = off ? .5 : 1; b.onclick = fn; m.append(b); };
   if (kind === "chars") {
-    m.append("Your coins: " + S.bank);
-    CH.forEach(([name,price,power], n) => {
-      const has = S.own.includes(n);
-      add(`${S.sel === n ? "✔ " : ""}${name} · ${power} · ${has ? (S.sel === n ? "Selected" : "Select") : "Unlock 🪙 "+price}`, () => {
-        if (!has) { S.bank -= price; S.own.push(n); }
-        S.sel = n; save(); makeHero(); menu(kind);
-      }, !has && S.bank < price);
-    });
-  } else {
-    for (const [k,label] of [["sound","Sound"],["music","Music"],["vib","Vibration"],["hq","High graphics"]])
-      add(`${label}: ${S[k] ? "On" : "Off"}`, () => { S[k] = S[k] ? 0 : 1; save(); apply(); menu(kind); });
-    add("Swipe sensitivity: " + {18:"High",30:"Medium",50:"Low"}[S.sens], () => { S.sens = {18:30,30:50,50:18}[S.sens]; save(); menu(kind); });
+    snapshots(); let pick = S.sel;
+    const draw = () => {
+      const m = show("chars"), [name, price, power] = CH[pick], has = S.own.includes(pick);
+      el("h2", "Characters · 🪙 " + S.bank, m); el("h2", name, m).style.margin = 0; el("div", "⚡ " + power, m);
+      const row = el("div", "", m); row.id = "cards";
+      CH.forEach(([n, cost], i) => {
+        const b = el("button", "", row); el("img", "", b).src = pics[i];
+        el("div", n, b); el("div", S.sel === i ? "✔ Selected" : S.own.includes(i) ? "Owned" : "🔒 " + cost, b);
+        b.style.outline = i === pick ? "4px solid #ffd23f" : ""; b.onclick = () => { pick = i; look(i); draw(); };
+      });
+      const buy = el("button", has ? (S.sel === pick ? "✔ Selected" : "Select") : "Unlock 🪙 " + price, m);
+      buy.disabled = has ? S.sel === pick : S.bank < price; buy.style.opacity = buy.disabled ? .5 : 1;
+      buy.onclick = () => { if (!has) { S.bank -= price; S.own.push(pick); } S.sel = pick; save(); makeHero(); draw(); $("modal").animate([{filter:"brightness(2)"},{filter:"brightness(1)"}], 500); };
+      el("button", "‹ Back", m).onclick = () => { makeHero(); show("home"); };
+    };
+    look(pick); return draw();
   }
-  add("‹ Back", () => m.style.display = "none");
+  const m = show("set"); el("h2", "⚙ Settings", m);
+  for (const [k,label] of [["sound","🔊 Sound"],["music","🎵 Music"],["vib","📳 Vibration"],["hq","✨ High graphics"]])
+    el("button", `${label}: ${S[k] ? "On" : "Off"}`, m).onclick = () => { S[k] = S[k] ? 0 : 1; save(); apply(); menu("set"); };
+  el("button", "👆 Sensitivity: " + {18:"High",30:"Medium",50:"Low"}[S.sens], m).onclick = () => { S.sens = {18:30,30:50,50:18}[S.sens]; save(); menu("set"); };
+  el("button", "‹ Back", m).onclick = () => show("home");
+}
+function profile(){
+  const u = window.who, m = show(u ? "profile" : "login");
+  el("h2", u ? "👤 " + u.displayName : "Sign in", m);
+  if (u) for (const t of [`🏃 Best: ${Math.floor(best)} m`, `🪙 Coins: ${S.bank}`, `🧍 Characters: ${S.own.length}/${CH.length}`]) el("div", t, m).className = "pill";
+  else el("div", window.toggleAuth ? "Save your progress and join the leaderboard." : "Google sign-in works on your hosted link, not in this preview.", m);
+  if (window.toggleAuth) el("button", u ? "Sign out" : "Sign in with Google", m).onclick = () => { window.toggleAuth(); show("home"); };
+  el("button", "‹ Back", m).onclick = () => show("home");
 }
 function apply(){
   muted = !S.sound; $("intro").muted = muted; $("mute").textContent = muted ? "🔇" : "🔊";
   sun.castShadow = !!S.hq; ratio = Math.min(devicePixelRatio, S.hq ? 1.5 : 1); ren.setPixelRatio(ratio); resize();
 }
+const nav = el("div", "", $("panel")); nav.id = "nav"; nav.append($("board"), $("login"), $("chars"), $("story"));
+const wallet = el("div", "", $("panel")); wallet.id = "top"; el("div", "🪙 " + S.bank, wallet).id = "wallet"; $("wallet").className = "pill";
+$("board").textContent = "🏆 Ranks"; $("login").textContent = "👤 Profile"; $("chars").textContent = "🧍 Heroes"; $("login").onclick = profile;
+$("board").onclick = () => { const m = show("board"); if (window.showBoard) return window.showBoard(); el("h2", "🏆 Leaderboard", m); el("div", "Works on your hosted link, not in this preview.", m); el("button", "‹ Back", m).onclick = () => show("home"); };
 apply();
 $("chars").onclick = () => menu("chars");
 $("tap").onclick = () => { $("tap").style.display = "none"; apply(); $("intro").play().catch(() => {}); };
 $("story").onclick = () => {
   if (!crashed) return menu("set");
-  crashed = false; $("meme").style.display = "none"; $("title").innerHTML = home.title; $("msg").innerHTML = home.msg;
+  $("wallet").textContent = "🪙 " + S.bank; crashed = false; $("meme").style.display = "none"; $("title").innerHTML = home.title; $("msg").innerHTML = home.msg;
   $("go").textContent = "▶ Play"; $("story").textContent = "⚙ Settings";
 };
 function takeOff(){ if (running && !paused && !cool) { fly = S.sel === 4 ? 7 : 4; cool = S.sel === 4 ? 14 : 20; jump = slide = 0; } }
@@ -746,6 +802,7 @@ requestAnimationFrame(frame);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+if (window.firebase) {
 firebase.initializeApp({apiKey:"AIzaSyCeBMDvRh26w0N-_pldIaulc0Q3TPnnKJk",authDomain:"udta-teer-game.firebaseapp.com",projectId:"udta-teer-game",appId:"1:651173911807:web:43369fdaf8b6fe9b2a80ca"});
 const auth = firebase.auth(), db = firebase.firestore();
 let user = null, ready = false;
@@ -758,7 +815,7 @@ window.onRun = (h, m) => {
 };
 auth.onAuthStateChanged(async u => {
   user = u; ready = false;
-  $("login").textContent = u ? "Sign out (" + u.displayName + ")" : "Sign in with Google";
+  window.who = u; $("login").textContent = u ? "👤 " + (u.displayName || "Me").split(" ")[0] : "👤 Profile";
   if (!u) return;
   try {
     const d = await db.doc("users/"+u.uid).get();
@@ -767,11 +824,11 @@ auth.onAuthStateChanged(async u => {
     S.uid = u.uid; ready = true; save(); makeHero(); apply();
   } catch (e) { fail(e); }
 });
-$("login").onclick = () => user ? auth.signOut() : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
-$("board").onclick = async () => {
+window.toggleAuth = () => user ? auth.signOut() : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
+window.showBoard = async () => {
   const m = $("modal"); m.style.display = "flex"; m.textContent = "Loading…";
   const line = t => { const d = document.createElement("div"); d.textContent = t; m.append(d); };
-  const close = () => { const b = document.createElement("button"); b.textContent = "‹ Back"; b.onclick = () => m.style.display = "none"; m.append(b); };
+  const close = () => { const b = document.createElement("button"); b.textContent = "‹ Back"; b.onclick = () => show("home"); m.append(b); };
   try {
     const q = await db.collection("scores").orderBy("rank").limit(50).get();
     m.textContent = ""; line("🏆 Fewest arrow hits (500 m+ runs)");
@@ -786,6 +843,7 @@ $("board").onclick = async () => {
   } catch (e) { m.textContent = "Could not load: " + (e.code || e.message); }
   close();
 };
+}
 </script>
 </body>
 </html>
