@@ -104,10 +104,35 @@ h1{color:#ffd23f;text-shadow:3px 4px 0 #1b2a44}
 <style>
 body:not(.playing) .chip,body:not(.playing) .icon{display:none!important}
 #panel #login{width:auto;margin:0}
-#panel #title{background:none;color:#ffd23f;-webkit-text-fill-color:#ffd23f;text-shadow:0 5px 0 #3b0a6e;filter:none}
+<style>
+#modal.show{padding:10px!important;gap:6px!important;background:linear-gradient(#5cc8ffaa,#0000 18%,#0000 48%,#1266c9 60%)!important}
+#modal.show h2{margin:0 0 0 0;font-size:20px;padding:5px}
+#modal.show>h2:first-of-type{margin-bottom:auto!important}
+#modal.show>div:not(#cards){padding:5px 12px;font-size:13px}
+#modal.show #cards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;box-sizing:border-box;width:min(100%,360px);overflow:visible;background:#eaf6ff;border:3px solid #fff;border-radius:18px;padding:8px}
+#modal.show #cards button{width:auto;font-size:11px;padding:4px;line-height:1.25}
+#modal.show #cards img{height:64px;object-fit:cover;background:#bfe3ff}
+#modal.show>button{flex:none}
+<style>
+#panel:has(.stats) #nav button:nth-child(1),#panel:has(.stats) #nav button:nth-child(2){display:none}
+#panel .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,320px);margin-bottom:40px}
+#panel .stats>div:first-child{grid-column:1/-1;font-size:64px;padding:18px;border:4px solid #ffd23f}
+#panel:has(.stats) #title{top:100px}
+#panel #go{box-shadow:0 7px 0 #0b6b25;border:3px solid #fff}
+</style>
+<style>
+#nav #shop{right:10px;top:150px;width:78px;height:72px}
+#panel:has(.stats) #nav #shop{display:none}
 </style>
 </head>
 <body>
+<div id="loader" style="position:fixed;inset:0;z-index:99;background:#62b2e3;display:flex;align-items:center;justify-content:center;animation:bye .4s 5s forwards">
+<style>@keyframes bye{to{opacity:0;visibility:hidden}}@keyframes pop{from{transform:scale(.6);opacity:0}}</style>
+<svg viewBox="0 0 320 220" style="width:80%;max-width:380px;animation:pop .6s" role="img" aria-label="Udta Teer">
+<g transform="rotate(-6 160 110)" font-family="'Baloo 2',Impact,sans-serif" font-weight="800" text-anchor="middle" fill="#62b2e3" stroke="#fff" stroke-width="14" stroke-linejoin="round" paint-order="stroke">
+<text x="150" y="92" font-size="88">UDTA</text><text x="170" y="170" font-size="88">TEER</text>
+<path d="M20 192H270L262 180L306 196L262 212L270 200H20L8 210L16 196L8 182Z" fill="#fff" stroke="none"/></g></svg>
+</div>
 <div class="chip" id="views">👁 0</div>
 <div class="chip" id="count">🎯 0</div>
 <div class="chip" id="coins">0 🪙</div>
@@ -599,7 +624,7 @@ function play(n){
 function start(){
   items.forEach(i => free(i.o)); items = [];
   lane = jump = slide = dist = views = count = meter = fire = gap = chatT = 0;
-  coins = 0; hits = 0; danger = 0; back = 3; fly = cool = 0; speed = 14; count = S.sel === 3 ? 1 : 0; nextToken = 40 + Math.random()*40; running = true; stuck.forEach(a => hero.remove(a)); stuck = []; crashed = false; $("fx").style.display = "none"; paused = false; step16 = 0; $("pause").textContent = "⏸";
+  coins = 0; hits = 0; danger = 0; back = 3; fly = cool = 0; speed = 14; count = S.sel === 3 ? 1 : 0; nextToken = 40 + Math.random()*40; if (!count && S.shields > 0) { count = 1; S.shields--; save(); } running = true; stuck.forEach(a => hero.remove(a)); stuck = []; crashed = false; $("fx").style.display = "none"; paused = false; step16 = 0; $("pause").textContent = "⏸";
   hero.rotation.x = 0; hero.position.x = 0;
   $("panel").style.display = "none";
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -839,6 +864,17 @@ function daily(){
   b.onclick = () => { S.day = today; S.streak = streak+1; S.bank += prizes[next]; save(); daily(); };
   el("button", "‹ Back", m).onclick = () => show("home");
 }
+function shop(){
+  const m = show("shop"), lvl = S.up || 0; el("h2", "🛒 Shop · 🪙 " + S.bank, m);
+  const item = (text, price, sold, buy) => {
+    const card = el("div", "", m); card.className = "card"; el("div", text, card);
+    const b = el("button", sold ? "✔ Maxed" : "Buy 🪙 " + price, card); b.disabled = sold || S.bank < price; b.style.opacity = b.disabled ? .5 : 1;
+    b.onclick = () => { if (!b.armed) { b.armed = 1; b.textContent = "Tap again to buy"; return; } S.bank -= price; buy(); save(); shop(); };
+  };
+  item(`🪽 Longer flight: +1 s per level (level ${lvl}/3)`, 100*(lvl+1), lvl >= 3, () => S.up = lvl+1);
+  item(`🛡 Starting shield, used in your next run (you have ${S.shields||0})`, 40, false, () => S.shields = (S.shields||0)+1);
+  el("button", "‹ Back", m).onclick = () => show("home");
+}
 function setPause(on){ paused = on; $("pause").textContent = on ? "▶" : "⏸"; }
 function pauseMenu(){
   setPause(true); const m = show("pause"); el("h2", "⏸ Paused", m);
@@ -864,6 +900,7 @@ const nav = el("div", "", $("panel")); nav.id = "nav"; el("button", "🎯 Missio
 const wallet = el("div", "", $("panel")); wallet.id = "top"; el("div", "🪙 " + S.bank, wallet).id = "wallet"; $("wallet").className = "pill";
 $("board").textContent = "🏆 Ranks"; $("login").textContent = "👤 Profile"; $("chars").textContent = "🧍 Heroes"; $("login").onclick = profile;
 $("board").onclick = () => { const m = show("board"); if (window.showBoard) return window.showBoard(); el("h2", "🏆 Leaderboard", m); el("div", "Works on your hosted link, not in this preview.", m); el("button", "‹ Back", m).onclick = () => show("home"); };
+const shopBtn = el("button", "🛒 Shop", $("nav")); shopBtn.id = "shop"; shopBtn.onclick = shop;
 apply();
 $("pause").onclick = e => { e.stopPropagation(); if (running) pauseMenu(); };
 $("chars").onclick = () => menu("chars");
@@ -873,7 +910,7 @@ $("story").onclick = () => {
   $("wallet").textContent = "🪙 " + S.bank; crashed = false; $("meme").style.display = "none"; $("title").innerHTML = home.title; $("msg").innerHTML = home.msg;
   $("go").textContent = "▶ Play"; $("story").textContent = "⚙ Settings";
 };
-function takeOff(){ if (running && !paused && !cool) { fly = S.sel === 4 ? 7 : 4; cool = S.sel === 4 ? 14 : 20; jump = slide = 0; S.flies = (S.flies||0)+1; } }
+function takeOff(){ if (running && !paused && !cool) { fly = (S.sel === 4 ? 7 : 4) + (S.up || 0); cool = S.sel === 4 ? 14 : 20; jump = slide = 0; S.flies = (S.flies||0)+1; } }
 $("fly").onpointerdown = e => { e.stopPropagation(); takeOff(); };
 addEventListener("keydown", e => { if (e.key === "f") takeOff(); });
 requestAnimationFrame(frame);
