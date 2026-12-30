@@ -5,484 +5,296 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Udta Teer</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
-canvas{display:block}
-.chip{position:fixed;background:#4a2414;color:#fff;border:2px solid #ffd23f;border-radius:12px;padding:6px 12px;font-weight:800}
-#views{top:10px;left:10px}#count{top:56px;left:10px}
-#bar{position:fixed;top:106px;left:10px;width:120px;height:12px;background:#4a2414;border-radius:8px}
-#fill{height:100%;width:0;background:#ff4d1c;border-radius:8px}
-#chat{position:fixed;left:10px;bottom:90px;color:#fff;font-size:13px;line-height:1.8;text-shadow:0 1px 3px #000;pointer-events:none}
-#say{position:fixed;bottom:20px;left:10%;right:10%;background:#fff;border:3px solid #7a2e12;border-radius:16px;padding:10px;text-align:center;font-weight:800;display:none}
-#panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:30px 20px;box-sizing:border-box;background:linear-gradient(#0000 30%,#2a1008ee 65%);color:#fff;text-align:center}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;background:#14083a}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.chip{position:fixed;background:#4a2414;color:#fff;border:2px solid #ffd23f;border-radius:12px;padding:6px 12px;font-weight:800;box-shadow:0 4px 0 #0004;min-width:64px;z-index:2}
+#views{top:10px;left:10px}
+#count{top:56px;left:10px}
+#coins{top:102px;left:10px}
+#bar{position:fixed;top:190px;left:10px;width:120px;height:12px;background:#4a2414;border:2px solid #ffd23f;border-radius:8px;z-index:2}
+#fill{height:100%;width:0;background:#ff4d1c;border-radius:6px;transition:width .15s linear}
+#chat{position:fixed;left:10px;bottom:90px;color:#fff;font-size:13px;line-height:1.8;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2}
+#say{position:fixed;bottom:20px;left:10%;right:10%;background:#fff;border:3px solid #7a2e12;border-radius:16px;padding:10px;text-align:center;font-weight:800;display:none;color:#4a2414;z-index:3}
+#panel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding:30px 20px;box-sizing:border-box;background:linear-gradient(#0000 30%,#2a1008ee 65%);color:#fff;text-align:center;z-index:3}
 h1{font-size:44px;margin:0;color:#ffd23f;text-shadow:3px 4px 0 #b3261e}
 #meme{max-width:65%;max-height:28vh;display:none;border-radius:12px}
-button{font-weight:900;font-size:22px;width:100%;max-width:340px;padding:15px;border:0;border-bottom:5px solid #1f7a26;border-radius:16px;background:#3fc445;color:#fff}
-</style>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
-<style>
-body,button{font-family:'Baloo 2',system-ui,sans-serif}
-.chip{box-shadow:0 4px 0 #0004;min-width:64px}
-.icon{position:fixed;top:10px;width:48px;height:48px;padding:0;border-radius:14px;background:#fff3d6;border-bottom:4px solid #7a4a12;color:#222;z-index:2}
-#mute{right:66px}#pause{right:10px}
-h1{font-size:52px;line-height:1.1}
+#msg{margin:10px 0;font-weight:700;text-shadow:0 1px 3px #000}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:340px;margin:10px 0}
 .stats div{background:#fff3d6;color:#4a2414;border-radius:12px;padding:6px;font-weight:800;font-size:24px}
 .stats small{display:block;font-size:12px}
-.chip{background:#14083acc;border-color:#39f0ff;box-shadow:0 0 14px #39f0ff88;border-radius:30px}
-#views{left:50%;transform:translateX(-50%);top:70px;font-size:30px;white-space:nowrap}
-#count{left:10px;top:12px;font-size:14px}
-#bar{display:none}
-.icon{background:#14083a;border-bottom-color:#39f0ff;border-radius:50%}
-#go{background:#ff2e88;border-bottom-color:#8c0f45;border-radius:40px}
-#story{border-radius:40px}
-h1{color:#39f0ff;text-shadow:3px 4px 0 #ff2e88}
-#panel{background:linear-gradient(#0000 25%,#14083af0 60%)}
-#say{background:#14083a;color:#fff;border-color:#ff2e88}
-.chip{background:#1b2a44;border:0;box-shadow:0 4px 0 #0005;border-radius:12px;font-size:22px}
-#views{left:auto;transform:none;right:10px;top:10px;font-size:28px}
-#coins{right:10px;top:74px}
-#count{top:74px;left:10px;font-size:13px}
-.icon{background:#3fa9e8;border:3px solid #fff;border-radius:12px}
-#pause{left:10px;right:auto}#mute{left:68px;right:auto}
-h1{color:#ffd23f;text-shadow:3px 4px 0 #1b2a44}
+button{font-weight:900;font-size:22px;width:100%;max-width:340px;padding:15px;border:0;border-bottom:5px solid #1f7a26;border-radius:16px;background:#3fc445;color:#fff}
+.icon{position:fixed;top:10px;width:48px;height:48px;padding:0;border-radius:14px;background:#fff3d6;border-bottom:4px solid #7a4a12;color:#222;z-index:4;font-size:22px}
+#mute{right:66px}#pause{right:10px}
+#tap{position:fixed;inset:0;z-index:5;background:radial-gradient(circle at 50% 35%,#4a2414dd,#140803f2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;box-sizing:border-box;overflow:auto}
+#tap .card{width:100%;max-width:360px;background:#fff3d6ee;color:#4a2414;border:4px solid #ffd23f;border-radius:24px;padding:18px 18px 20px;box-shadow:0 10px 0 #7a2e12,0 20px 40px #0008}
+#tap h1{font-size:44px;line-height:1.05;margin-bottom:2px}
+#tap .big{font-size:64px;line-height:1.1}
+#tap h2{font-size:19px;margin:4px 0 10px}
+#tap p{font-size:13px;margin:8px 0 0;font-weight:700}
+#tap input{width:100%;box-sizing:border-box;padding:12px 14px;border:3px solid #7a2e12;border-radius:14px;font:inherit;font-size:18px;font-weight:800;color:#4a2414;background:#fff;outline:none;text-align:center}
+#tap input:focus{border-color:#e85d04}
+#avatars{display:flex;justify-content:center;gap:10px;margin:10px 0}
+#avatars button{width:54px;height:54px;max-width:none;padding:0;font-size:28px;border-radius:14px;background:#fff;border:3px solid #7a2e12;border-bottom-width:4px;color:#222;cursor:pointer}
+#avatars button.sel{border-color:#e85d04;background:#ffe066;transform:translateY(-2px)}
+#tap .card>button{margin-top:8px}
+#tap .alt{background:#fff3d6;color:#4a2414;border-bottom-color:#7a4a12;font-size:17px;padding:11px}
+#bestLine{color:#b3261e;font-size:15px}
+#wipe{position:fixed;inset:0;z-index:6;background:radial-gradient(circle,#fff8e0,#ff8a3d);pointer-events:none;opacity:0;transition:opacity .35s ease}
+#fx{position:fixed;top:30%;width:100%;text-align:center;z-index:4;font:900 56px sans-serif;color:#ffd23f;text-shadow:4px 4px 0 #b3261e,-3px -3px 0 #fff;pointer-events:none;display:none}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>body,button{font-family:'Baloo 2',system-ui,sans-serif}</style>
 </head>
 <body>
 <div class="chip" id="views">👁 0</div>
 <div class="chip" id="count">🎯 0</div>
 <div class="chip" id="coins">0 🪙</div>
+<div class="chip" id="powers" style="top:148px;left:10px;display:none;font-size:14px"></div>
 <div id="bar"><div id="fill"></div></div>
 <button class="icon" id="mute" aria-label="Sound">🔊</button>
 <button class="icon" id="pause" aria-label="Pause">⏸</button>
 <div id="chat"></div>
 <div id="say"></div>
-<video id="intro" src="intro.mp4" loop playsinline preload="auto" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#14083a"></video>
 <div id="panel">
-  <img id="meme" alt="meme">
   <h1 id="title">Udta Teer</h1>
+  <div class="stats">
+    <div><small>👤 Player</small><span id="sPlayer" style="font-size:17px">-</span></div>
+    <div><small>🏦 Saved 🪙</small><span id="sTotal">0</span></div>
+    <div><small>👁 Views</small><span id="sViews">0</span></div>
+    <div><small>🎯 Aafat</small><span id="sCount">0</span></div>
+    <div><small>🪙 Is Run</small><span id="sCoins">0</span></div>
+    <div><small>🏹 Best</small><span id="sBest">0</span></div>
+  </div>
   <div id="msg">Swipe left/right: lane · upar: kood · neeche: slide<br>Peeche teer hai, saamne aafat. Nacho aur bhaago!</div>
-  <button id="go">▶ Bhaago!</button>
-  <button id="story" style="margin-top:10px;background:#fff3d6;color:#4a2414;border-bottom-color:#7a4a12">📖 Kahani &amp; Controls</button>
+  <button id="go">▶ Dobara Bhaago!</button>
+  <button id="story" style="margin-top:10px;background:#fff3d6;color:#4a2414;border-bottom-color:#7a4a12;font-size:17px;padding:11px">📖 Kahani &amp; Controls</button>
+  <button id="logout" class="alt" style="margin-top:8px">🏠 Home</button>
 </div>
-<div id="tap" style="position:fixed;inset:0;z-index:5;background:#1a0a04cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
-  <h1>Udta Teer</h1><div style="font-size:90px">🏹</div><h2>Tap karo, panga shuru!</h2><p>🔊 Awaaz on rakhna</p>
+<div id="tap">
+  <div class="card">
+    <h1>Udta Teer</h1>
+    <div class="big">🏹</div>
+    <h2 id="welcome">Login karo, panga shuru!</h2>
+    <input id="player" maxlength="14" placeholder="Apna naam likho..." autocomplete="off">
+    <div id="avatars">
+      <button class="av sel" data-av="🧑" aria-label="Runner 1">🧑</button>
+      <button class="av" data-av="👩" aria-label="Runner 2">👩</button>
+      <button class="av" data-av="🧔" aria-label="Runner 3">🧔</button>
+    </div>
+    <button id="loginBtn">▶ Login &amp; Bhaago</button>
+    <button id="guestBtn" class="alt">⚡ Guest as Bhaagta</button>
+    <button id="backBtn" style="display:none">▶ Bhaago!</button>
+    <button id="switchBtn" class="alt" style="display:none">✏️ Naam / Avatar badlo</button>
+    <div id="savedCoins" style="color:#1f7a26;font-size:17px">🏦 Saved Coins: 0</div>
+    <div id="bestLine">🏆 Best: 0</div>
+    <p>Swipe: lane / kood / slide · Peeche teer, saamne aafat!<br>🔊 Awaaz on rakhna</p>
+  </div>
 </div>
-<div id="fx" style="position:fixed;top:30%;width:100%;text-align:center;z-index:4;font:900 56px sans-serif;color:#ffd23f;text-shadow:4px 4px 0 #b3261e,-3px -3px 0 #fff;pointer-events:none;display:none">💥<br>DHADAAM!</div>
+<div id="wipe"></div>
+<div id="fx">💥<br>DHADAAM!</div>
 <script>
 addEventListener("error", e => {
-  const d = document.createElement("div");
-  d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#b00020;color:#fff;padding:12px;font:14px monospace";
-  d.textContent = "Error: " + (e.message || (e.target.src + " load nahi hua"));
-  if (!e.message && e.target.tagName !== "SCRIPT") return;
-  document.body.append(d);
-}, true);
+  if (e.message) {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#b00020;color:#fff;padding:12px;font:14px monospace";
+    d.textContent = "Error: " + e.message;
+    document.body.append(d);
+  }
+});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random()*a.length)];
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x7cc6f5);
-scene.fog = new THREE.Fog(0xbfe0f5, 35, 90);
-const cam = new THREE.PerspectiveCamera(65, 1, .1, 200);
-const ren = new THREE.WebGLRenderer({antialias:true});
-let ratio = Math.min(devicePixelRatio, 3), slow = 0;
-ren.setPixelRatio(ratio);
-document.body.prepend(ren.domElement);
-ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
-function texture(w, h, paint){
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  paint(cv.getContext("2d")); return new THREE.CanvasTexture(cv);
-}
-scene.background = texture(2, 256, c => {
-  const g = c.createLinearGradient(0,0,0,256);
-  g.addColorStop(0,"#1f86e8"); g.addColorStop(.45,"#9fd6ff"); g.addColorStop(1,"#e8f6ff");
-  c.fillStyle = g; c.fillRect(0,0,2,256);
-});
-scene.fog.color.set(0xbfe3ff);
-function resize(){ ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
-addEventListener("resize", resize); resize();
-scene.add(new THREE.HemisphereLight(0xfff1dd, 0x775533, .75));
-const sun = new THREE.DirectionalLight(0xffe0b0, .7);
-sun.position.set(-8, 14, 6); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, {left:-12, right:12, top:25, bottom:-25});
-scene.add(sun);
-for (let i = 0; i < 7; i++)
-  for (let k = 0; k < 3; k++) {
-    const cloud = new THREE.Mesh(new THREE.SphereGeometry(2 - k*.3, 10, 8), new THREE.MeshBasicMaterial({color:0xffffff, fog:false}));
-    cloud.position.set(-36 + i*12 + k*2.2, 18 + (i%3)*4 + (k%2), -95); cloud.scale.y = .6; scene.add(cloud);
-  }
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
-function mesh(geo, color, px, py, pz, parent=scene){
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color}));
+// ===== VISUAL FEATURE LAYERS (1 = base ... 5 = top) =====
+const LAYERS = {
+  geometry:    true, // 1 - Detailed geometry
+  pbr:         true, // 2 - PBR textures + IBL
+  reflections: true, // 3 - Planar reflections (wet road)
+  bloom:       true, // 4 - Emissive bloom
+  grade:       true  // 5 - Color grading
+};
+
+// ---------- renderer ----------
+if (typeof THREE === "undefined") {
+  $("tap").innerHTML = "<h1>Udta Teer</h1><h2>Three.js load nahi hua</h2><p>Internet connect karo aur reload karo.</p>";
+  throw new Error("Three.js CDN load nahi hua");
+}
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 180);
+cam.position.set(0, 4.2, 9.2);
+cam.lookAt(0, 1.6, -9);
+let ren;
+try { ren = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"}); }
+catch (e) {
+  $("tap").innerHTML = "<h1>Udta Teer</h1><h2>WebGL available nahi hai</h2><p>Browser settings mein WebGL on karo.</p>";
+  throw e;
+}
+let ratio = Math.min(devicePixelRatio, 2), slow = 0;
+ren.setPixelRatio(ratio);
+ren.setSize(innerWidth, innerHeight);
+// All grading / tone mapping / sRGB is done in the final composite pass
+ren.outputEncoding = THREE.LinearEncoding;
+ren.shadowMap.enabled = true;
+ren.shadowMap.autoUpdate = false;
+ren.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(ren.domElement);
+
+function texture(w, h, paint, srgb = true){
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  paint(cv.getContext("2d"));
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+// clear warm sky
+scene.background = texture(4, 256, c => {
+  const g = c.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,"#2d7dd2"); g.addColorStop(.45,"#9fd6ff"); g.addColorStop(1,"#e8f6ff");
+  c.fillStyle = g; c.fillRect(0,0,4,256);
+});
+
+const cache = {}, memo = (k, f) => cache[k] || (cache[k] = f());
+
+// ===== LAYER 2: PBR TEXTURES (height -> albedo, normal, roughness) =====
+const env = texture(256, 128, c => {
+  const g = c.createLinearGradient(0,0,0,128);
+  g.addColorStop(0,"#3c689c"); g.addColorStop(.45,"#e8d3b4");
+  g.addColorStop(.52,"#b0895c"); g.addColorStop(1,"#4a3726");
+  c.fillStyle = g; c.fillRect(0,0,256,128);
+  c.fillStyle = "#fff5d6"; c.beginPath(); c.arc(66,42,11,0,7); c.fill();
+});
+env.mapping = THREE.EquirectangularReflectionMapping;
+const pmrem = new THREE.PMREMGenerator(ren);
+scene.environment = pmrem.fromEquirectangular(env).texture;
+pmrem.dispose();
+
+function noise2(x, y, n){
+  const h = (i,j) => {
+    const a = ((i%n)+n)%n, b = ((j%n)+n)%n; // negative-safe tiling
+    const v = Math.sin(a*127.1 + b*311.7 + n)*43758.5453;
+    return v - Math.floor(v);
+  };
+  const i = Math.floor(x), j = Math.floor(y), a = x-i, b = y-j;
+  const u = a*a*(3-2*a), v = b*b*(3-2*b);
+  return (h(i,j)*(1-u) + h(i+1,j)*u)*(1-v) + (h(i,j+1)*(1-u) + h(i+1,j+1)*u)*v;
+}
+const fbm = (u,v,n) => noise2(u*n,v*n,n)*.6 + noise2(u*n*3,v*n*3,n*3)*.3 + noise2(u*n*9,v*n*9,n*9)*.1;
+const heights = {
+  asphalt:  (u,v) => fbm(u,v,24),
+  plaster:  (u,v) => fbm(u,v,8),
+  concrete: (u,v) => fbm(u,v,6)*.8 + noise2(u*64,v*64,64)*.2,
+  dirt:     (u,v) => fbm(u,v,10),
+  paint:    (u,v) => noise2(u*48,v*48,48),
+  metal:    (u,v) => noise2(u*4,v*128,128)*.6 + noise2(u*8,v*64,64)*.4,
+  wood:     (u,v) => .5 + .5*Math.sin((v*9 + fbm(u,v,4)*2.5)*Math.PI*2),
+  fabric:   (u,v) => .5 + .25*(Math.sin(u*Math.PI*64) + Math.sin(v*Math.PI*64)),
+  fur:      (u,v) => noise2(u*64,v*16,64)*.6 + fbm(u,v,8)*.4,
+  leaf:     (u,v) => fbm(u,v,14),
+  rubber:   (u,v) => noise2(u*32,v*32,32),
+  smooth:   (u,v) => fbm(u,v,8)
+};
+// [color variation, normal bump, base roughness, metalness, triplanar tile]
+const looks = {
+  asphalt:[.35,2.5,.92,0,1], plaster:[.16,1.6,.9,0,.5], concrete:[.25,2,.85,0,.6], dirt:[.35,2.5,1,0,1],
+  paint:[.03,.25,.3,.15,.6], metal:[.14,.5,.34,.9,.7], wood:[.35,1.2,.65,0,.8], fabric:[.18,1,.9,0,2],
+  fur:[.2,1.4,.95,0,1], leaf:[.45,3,.8,0,1], rubber:[.15,.8,.85,0,1], glass:[0,0,.06,.6,1], smooth:[.04,.3,.6,0,1]
+};
+function maps(kind, base=[255,255,255]){
+  return memo("maps"+kind+","+base.join(","), () => buildMaps(kind, base));
+}
+function buildMaps(kind, base){
+  const [vary, bump, rough] = looks[kind], f = heights[kind], N = 128;
+  const H = new Float32Array(N*N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y*N+x] = f(x/N, y/N);
+  const make = (pixel, srgb) => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = N;
+    const c = cv.getContext("2d"), img = c.createImageData(N,N);
+    for (let i = 0; i < N*N; i++) img.data.set(pixel(i % N, Math.floor(i/N), H[i]), i*4);
+    c.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = ren.capabilities.getMaxAnisotropy();
+    if (srgb) t.encoding = THREE.sRGBEncoding;
+    return t;
+  };
+  const at = (x,y) => H[((y+N)%N)*N + ((x+N)%N)];
+  return {
+    map: make((x,y,h) => [...base.map(b => b*(1 - vary*(1-h))), 255], true),
+    normalMap: make((x,y) => {
+      const dx = (at(x-1,y) - at(x+1,y))*bump, dy = (at(x,y+1) - at(x,y-1))*bump, l = Math.hypot(dx,dy,1);
+      return [(dx/l*.5+.5)*255, (dy/l*.5+.5)*255, (1/l*.5+.5)*255, 255];
+    }),
+    roughnessMap: make((x,y,h) => { const r = Math.min(1, rough + (.5-h)*.2)*255; return [r,r,r,255]; })
+  };
+}
+const kindOf = {};
+for (const [kind, list] of Object.entries({
+  metal:[0x9aa3ad,0xc9d1da,0x333a44,0xffb300,0xffd23f], paint:[0xf4f6fa,0xc0392b,0x2d7dd2,0x2a9d3f],
+  glass:[0x6fd6ff,0x9fd8ff,0x3b5a78], wood:[0x8b5a2b,0x7a4a22,0x6b3f22,0x5a3a22],
+  plaster:[0xd9534f,0x4a90d9,0xf2b134,0x58a55c,0x9b6bb3], concrete:[0x6e6259,0xf3e6c8],
+  fabric:[0xffc300,0x1d4ed8,0xe85d04,0xc44d03,0x7a2e12,0xe63946], fur:[0xf5f0e6,0x59381f,0x1c120c],
+  leaf:[0x4cb85a,0x35903f], rubber:[0x222222]
+})) for (const c of list) kindOf[c] = kind;
+
+function pbr(color, glow=0, kind=kindOf[color] || "smooth", intensity=1){
+  const [, , rough, metal, tile] = looks[kind];
+  const m = new THREE.MeshStandardMaterial({color, emissive:glow, emissiveIntensity:intensity,
+    metalness:metal, roughness:1, envMapIntensity:.7});
+  m.color.convertSRGBToLinear(); m.emissive.convertSRGBToLinear();
+  if (kind === "glass") m.roughness = rough;
+  else Object.assign(m, memo("tex"+kind, () => maps(kind)));
+  m.userData.tile = tile; return m;
+}
+const mat = (c, glow=0, intensity=1) => memo("m"+c+","+glow+","+intensity, () => pbr(c, glow, kindOf[c] || "smooth", intensity));
+function mesh(geo, color, px, py, pz, parent=scene, glow=0, intensity=1){
+  const m = new THREE.Mesh(geo, mat(color, glow, intensity));
   m.position.set(px, py, pz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
-const box = (w,h,d,c,px,py,pz,p) => mesh(new THREE.BoxGeometry(w,h,d), c, px, py, pz, p);
-const ball = (r,c,px,py,pz,p) => mesh(new THREE.SphereGeometry(r,12,10), c, px, py, pz, p);
+const box = (w,h,d,c,px,py,pz,p,g=0,i=1) => mesh(memo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w,h,d)), c, px, py, pz, p, g, i);
+const ball = (r,c,px,py,pz,p,g=0,i=1) => mesh(memo(`s${r}`, () => new THREE.SphereGeometry(r,18,14)), c, px, py, pz, p, g, i);
+const cyl = (rt,rb,h,c,px,py,pz,p,n=14,g=0,i=1) => mesh(memo(`c${rt},${rb},${h},${n}`, () => new THREE.CylinderGeometry(rt,rb,h,n)), c, px, py, pz, p, g, i);
+const torus = (r,t,c,px,py,pz,p,g=0,i=1) => mesh(memo(`t${r},${t}`, () => new THREE.TorusGeometry(r,t,8,28)), c, px, py, pz, p, g, i);
+const rbox = (w,h,d,r,c,px,py,pz,p) => mesh(memo(`r${w},${h},${d},${r}`, () => {
+  const q = new THREE.Shape(), x = w/2-r, y = h/2-r, a = Math.PI/2;
+  q.absarc(x,y,r,0,a); q.absarc(-x,y,r,a,2*a); q.absarc(-x,-y,r,2*a,3*a); q.absarc(x,-y,r,3*a,4*a);
+  const g = new THREE.ExtrudeGeometry(q, {depth:d-2*r, bevelThickness:r, bevelSize:r*.6, bevelOffset:-r*.6, bevelSegments:3, curveSegments:5});
+  g.translate(0,0,r-d/2); return g;
+}), c, px, py, pz, p);
 
-const road = box(9,.2,200,0xffffff,0,-.1,-80);
-road.material.map = texture(128, 128, c => {
-  c.fillStyle = "#6b6470"; c.fillRect(0,0,128,128);
-  for (let i = 0; i < 900; i++) { c.fillStyle = Math.random() < .5 ? "#5a5460" : "#7d7682"; c.fillRect(Math.random()*128, Math.random()*128, 2, 2); }
-});
-road.material.map.wrapS = road.material.map.wrapT = THREE.RepeatWrapping;
-road.material.map.repeat.set(3, 60);
-const kerbs = [];
-for (let i = 0; i < 60; i++)
-  for (const kx of [-4.6,4.6]) kerbs.push(box(.3,.25,1.5, i%2 ? 0x222222 : 0xffd23f, kx,.1,-i*1.5));
-box(30,.2,200,0xc99a62,0,-.25,-80);
-
-const moving = [];
-for (let i = 0; i < 24; i++) {
-  const g = new THREE.Group(), side = i%2 ? 1 : -1, h = 3 + Math.random()*4;
-  box(3,h,6, pick([0xd9534f,0x4a90d9,0xf2b134,0x58a55c,0x9b6bb3]), 0,h/2,0,g);
-  box(1.2,.2,4, pick([0xffffff,0xe63946,0x2a9d8f]), -side*1.9,2,0,g);
-  for (let y = 3; y < h; y += 1.6)
-    for (const z of [-1.5,1.5]) box(.1,.9,1,0x3b2a20,-side*1.52,y,z,g);
-  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64;
-  const cx = cv.getContext("2d");
-  cx.fillStyle = pick(["#b3261e","#14532d","#1e3a8a"]); cx.fillRect(0,0,256,64);
-  cx.fillStyle = "#ffe066"; cx.font = "bold 34px sans-serif"; cx.textAlign = "center";
-  cx.fillText(pick(["CHAI ADDA","जलेबी","MOBILE REPAIR","तीर कमान","LASSI CORNER"]),128,44,240);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),
-    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
-  sign.position.set(-side*1.52,2.8,0); sign.rotation.y = -side*Math.PI/2; g.add(sign);
-  if (i%3 === 0) { box(.3,2,.3,0x7a4a22,-side*2,1,3.3,g); ball(.9,0x3fa34d,-side*2,2.5,3.3,g); }
-  g.position.set(side*6.5, 0, -Math.floor(i/2)*7);
-  scene.add(g); moving.push(g);
-}
-for (let i = 0; i < 6; i++) {
-  const g = new THREE.Group();
-  box(10,.03,.03,0x333333,0,5.6,0,g);
-  for (let k = 0; k < 14; k++) {
-    const flag = mesh(new THREE.ConeGeometry(.2,.45,3), [0xff5d5d,0xffd23f,0x3fc445,0x4a90d9][k%4], -4.6+k*.7,5.35,0,g);
-    flag.rotation.x = Math.PI;
-  }
-  g.position.z = -i*14; scene.add(g); moving.push(g);
-}
-const stripes = [];
-for (let i = 0; i < 30; i++)
-  for (const lx of [-1.1,1.1]) stripes.push(box(.1,.02,1.5,0xffffff,lx,.02,-i*3));
-
-function person(shirt, pant){
-  const g = new THREE.Group(), skin = 0xc68642, hair = 0x1c120c;
-  const tube = (r1,r2,h,c,y,p) => mesh(new THREE.CylinderGeometry(r1,r2,h,14), c, 0,y,0, p);
-  const joint = (x,y,p) => { const j = new THREE.Group(); j.position.set(x,y,0); p.add(j); return j; };
-  // dhad, kandhe, kamar, gardan
-  tube(.36,.27,.8,shirt,1.28,g).scale.z = .65;
-  ball(.36,shirt,0,1.67,0,g).scale.set(1,.45,.65);
-  tube(.27,.25,.2,pant,.83,g).scale.z = .7;
-  tube(.11,.12,.18,skin,1.88,g);
-  // sir, baal, kaan, aankh, naak
-  ball(.27,skin,0,2.12,0,g).scale.y = 1.15;
-  ball(.29,hair,0,2.21,.05,g).scale.y = .95;
-  for (const x of [-.27,.27]) ball(.06,skin,x,2.09,0,g);
-  for (const x of [-.09,.09]) ball(.035,hair,x,2.14,-.26,g);
-  ball(.05,skin,0,2.06,-.28,g);
-  g.knees = [];
-  g.legs = [-.16,.16].map(x => {
-    const hip = joint(x,.85,g);
-    tube(.14,.11,.42,pant,-.21,hip);
-    const knee = joint(0,-.42,hip); g.knees.push(knee);
-    ball(.11,pant,0,0,0,knee); tube(.11,.08,.38,pant,-.19,knee);
-    ball(.13,0xf5f5f5,0,-.39,-.08,knee).scale.set(.9,.65,1.6);
-    return hip;
+// merge same-material parts into one mesh (far fewer draw calls on a phone)
+function bake(g){
+  g.updateMatrixWorld(true);
+  const by = new Map(), out = new THREE.Group();
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    geo.applyMatrix4(o.matrixWorld);
+    const tile = o.material.userData.tile;
+    if (tile) {
+      const P = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+      for (let i = 0; i < P.count; i++) {
+        const x = Math.abs(n.getX(i)), y = Math.abs(n.getY(i)), z = Math.abs(n.getZ(i));
+        uv.setXY(i, (x > y && x > z ? P.getZ(i) : P.getX(i))*tile, (y >= x && y > z ? P.getZ(i) : P.getY(i))*tile);
+      }
+    }
+    if (!by.has(o.material)) by.set(o.material, []);
+    by.get(o.material).push(geo);
   });
-  g.arms = [-.43,.43].map(x => {
-    const sh = joint(x,1.62,g); sh.rotation.z = Math.sign(x)*.12;
-    ball(.12,shirt,0,0,0,sh); tube(.11,.09,.36,shirt,-.18,sh);
-    const elbow = joint(0,-.36,sh); elbow.rotation.x = 1.1;
-    tube(.08,.06,.34,skin,-.17,elbow); ball(.08,skin,0,-.37,0,elbow);
-    return sh;
-  });
-  const sd = new THREE.Mesh(new THREE.CircleGeometry(.5,20),
-    new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.2}));
-  sd.rotation.x = -Math.PI/2; sd.position.y = .03; g.add(sd); g.shadow = sd;
-  scene.add(g); return g;
-}
-const hero = person(0xffc300, 0x1d4ed8);
-box(.55,.6,.3,0xe85d04,0,1.25,.4,hero);
-ball(.3,0xe63946,0,2.32,.03,hero).scale.y = .55;
-const chaser = arrow(scene, 0, 1.3, 3);
-chaser.scale.set(2,2,2);
-
-function arrow(p, px, py, pz){
-  const a = new THREE.Group(); a.position.set(px,py,pz); p.add(a);
-  box(.09,.09,1.3,0x8b5a2b,0,0,0,a); ball(.14,0xe63946,0,0,-.7,a);
-  for (const x of [-.12,.12]) box(.04,.3,.35,0xffd23f,x,0,.6,a).rotation.z = x*4;
-  return a;
-}
-let stuck = [];
-const sleepers = [];
-for (const l of [-2.2,0,2.2]) {
-  for (const dx of [-.55,.55]) box(.1,.12,200,0x9aa3ad,l+dx,.06,-80);
-  for (let i = 0; i < 90; i++) sleepers.push(box(1.5,.06,.3,0x5a3a22,l,.03,-i));
-}
-const coinTex = texture(128, 128, c => {
-  c.fillStyle = "#ffb300"; c.fillRect(0,0,128,128);
-  c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(64,64,50,0,7); c.fill();
-  c.fillStyle = "#fff3a0"; c.beginPath();
-  for (let k = 0; k < 10; k++) { const r = k%2 ? 17 : 40, q = k*Math.PI/5 - Math.PI/2; c.lineTo(64+r*Math.cos(q), 64+r*Math.sin(q)); }
-  c.fill();
-});
-function makeItem(type){
-  const g = new THREE.Group();
-  if (type === "coin") {
-    const m = mesh(new THREE.CylinderGeometry(.48,.48,.14,24), 0xffffff, 0,1,0, g);
-    m.rotation.x = Math.PI/2; m.material.map = coinTex; m.material.emissive.set(0x664400);
-  }
-  if (type === "train") {
-    const col = pick([0xf4f6fa,0xc0392b,0x2d7dd2]);
-    box(1.9,2.4,8,col,0,1.5,0,g); box(1.6,.25,7.6,0x333a44,0,2.82,0,g);
-    box(1.4,.9,.05,0x6fd6ff,0,2,4.03,g);
-    for (const x of [-.6,.6]) ball(.13,0xfff3a0,x,.75,4,g).material.emissive.set(0xffdd66);
-    for (let z = -3; z <= 3; z += 1.5) for (const x of [-.96,.96]) box(.04,.8,1,0x6fd6ff,x,1.9,z,g);
-  }
-  if (type === "token") {
-    mesh(new THREE.OctahedronGeometry(.55), 0xffe600, 0,1.1,0, g).material.emissive.set(0xaa8800);
-    mesh(new THREE.TorusGeometry(.8,.06,8,24), 0x39f0ff, 0,1.1,0, g).material.emissive.set(0x1188aa);
-  }
-  if (type === "cow") { box(1,.8,1.6,0xf5f0e6,0,1,0,g); box(.6,.6,.6,0xf5f0e6,0,1.55,.9,g); box(.5,.3,.2,0xe8a09a,0,1.4,1.25,g); box(1.02,.4,.5,0x5a3a22,0,1.15,-.2,g);
-    for (const x of [-.35,.35]) { for (const z of [-.6,.6]) box(.2,.7,.2,0xd9d0c0,x,.35,z,g); mesh(new THREE.ConeGeometry(.08,.3,8),0x8b7355,x*.6,2,.9,g); } }
-  if (type === "jump") { box(1.8,.3,.3,0xe63946,0,.7,0,g); for (const x of [-.7,.7]) box(.15,.7,.15,0x8b5a2b,x,.35,0,g); }
-  if (type === "slide") { box(2,1,.2,0xff7b00,0,2,0,g); for (const x of [-1,1]) box(.12,2.5,.12,0x8b5a2b,x,1.25,0,g); }
-  if (type === "auto") { box(1.6,1,2,0x2a9d3f,0,.8,0,g); box(1.7,.6,1.8,0xffd23f,0,1.6,0,g); for (const x of [-.7,.7]) ball(.3,0x222222,x,.3,.7,g); box(1.2,.4,.05,0x9fd8ff,0,1.65,.93,g); for (const x of [-.55,.55]) ball(.12,0xff3b30,x,.8,1.02,g); }
-  scene.add(g); return g;
-}
-
-let coins = 0, danger = 0, back = 3, nextToken, lane, jump, slide, items = [], dist, views, count, meter, fire, speed, gap, chatT, t = 0, running = false, best = 0, audio, crashed = false;
-try { best = +localStorage.getItem("teerBestM") || 0; } catch (e) {}
-
-let muted = false, paused = false, step16 = 0, noiseBuf;
-
-function tone(f, d=.1, type="square", vol=.08, end=f){
-  if (!audio || muted) return;
-  const o = audio.createOscillator(), v = audio.createGain(), n = audio.currentTime;
-  o.type = type;
-  o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(end, n+d);
-  v.gain.setValueAtTime(vol, n); v.gain.exponentialRampToValueAtTime(.001, n+d);
-  o.connect(v); v.connect(audio.destination); o.start(n); o.stop(n+d);
-}
-function noise(d, vol){
-  if (!audio || muted) return;
-  if (!noiseBuf) {
-    noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random()*2 - 1;
-  }
-  const src = audio.createBufferSource(), v = audio.createGain(), n = audio.currentTime;
-  src.buffer = noiseBuf;
-  v.gain.setValueAtTime(vol, n); v.gain.exponentialRampToValueAtTime(.001, n+d);
-  src.connect(v); v.connect(audio.destination); src.start(n); src.stop(n+d);
-}
-const sounds = { coin: new Audio("coin.mp3"), jump: new Audio("jump.mp3") };
-for (const a of Object.values(sounds)) a.preload = "auto";
-function beepSound(n){
-  if (n === "coin") { tone(988,.08,"square",.15); setTimeout(() => tone(1319,.2,"square",.15), 70); }
-  else tone(250,.25,"sine",.35,750);
-}
-function play(n){
-  if (muted) return;
-  const a = sounds[n];
-  if (a.error) return beepSound(n);
-  a.currentTime = 0;
-  a.play().catch(() => beepSound(n));
-}
-function say(text){
-  $("say").textContent = "Teer: " + text; $("say").style.display = "block";
-  setTimeout(() => $("say").style.display = "none", 2500);
-}
-
-function start(){
-  items.forEach(i => scene.remove(i.o)); items = [];
-  lane = jump = slide = dist = views = count = meter = fire = gap = chatT = 0;
-  coins = 0; danger = 0; back = 3; speed = 14; nextToken = 40 + Math.random()*40; running = true; stuck.forEach(a => hero.remove(a)); stuck = []; crashed = false; $("fx").style.display = "none"; paused = false; step16 = 0; $("pause").textContent = "⏸";
-  hero.rotation.x = 0; hero.position.x = 0;
-  $("chat").innerHTML = ""; $("panel").style.display = "none";
-  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-  audio.resume();
-  say("Ruk ja! Aa raha hoon! 🏹");
-}
-
-function over(){
-  running = false;  say("Aur lega panga?");
-  hero.rotation.x = -1.3;
-  best = Math.max(best, Math.floor(dist));
-  try { localStorage.setItem("teerBestM", best); } catch (e) {}
-  crashed = true; $("fx").style.display = "block"; setTimeout(() => $("fx").style.display = "none", 1100);
-  if (navigator.vibrate) navigator.vibrate(200);
-  $("story").textContent = "🏠 Menu";
-  $("title").textContent = "Dhadaam! 💥";
-  $("msg").innerHTML = `<div class="stats"><div>${Math.floor(dist)} m<small>Is baar</small></div><div>${Math.floor(best)} m<small>Record</small></div><div>${coins} 🪙<small>Coins</small></div></div>`;
-  $("go").textContent = "↻ Phir se bhaago";
-  const m = $("meme");
-  m.onload = () => m.style.display = "block";
-  m.onerror = () => m.style.display = "none";
-  m.src = "meme" + Math.ceil(Math.random()*3) + ".jpg";
-  setTimeout(() => $("panel").style.display = "flex", 1300);
-}
-
-function update(dt){
-  speed += dt*.25;
-  const v = speed * (fire > 0 ? 1.4 : 1), step = v*dt;
-  danger -= dt; dist += step; views += step * (fire > 0 ? 2 : 1);
-  fire = Math.max(0, fire-dt); jump = Math.max(0, jump-dt); slide = Math.max(0, slide-dt);
-
-  road.material.map.offset.y += step * 60/200;
-  for (const k of kerbs) { k.position.z += step; if (k.position.z > 5) k.position.z -= 90; }
-  for (const o of moving) { o.position.z += step; if (o.position.z > 8) o.position.z -= 84; }
-  for (const s of stripes) { s.position.z += step; if (s.position.z > 5) s.position.z -= 90; }
-
-  gap -= step;
-  if (gap <= 0) {
-    const l = pick([-1,0,1]);
-    let type = pick(["jump","slide","auto","train","train","coin","coin","coin"]);
-    if (dist >= nextToken) { type = "token"; nextToken = dist + 300 + Math.random()*250; }
-    const n = type === "coin" ? 5 : 1;
-    for (let k = 0; k < n; k++) {
-      const o = makeItem(type);
-      o.position.set(l*2.2, 0, -60 - k*1.8);
-      items.push({o, type, l});
+  for (const [material, list] of by) {
+    const all = new THREE.BufferGeometry();
+    for (const [name, size] of [["position",3],["normal",3],["uv",2]]) {
+      const data = new Float32Array(list.reduce((n,x) => n + x.attributes[name].array.length, 0));
+      let at = 0;
+      for (const x of list) { data.set(x.attributes[name].array, at); at += x.attributes[name].array.length; }
+      all.setAttribute(name, new THREE.BufferAttribute(data, size));
     }
-    gap = 13;
+    const m = new THREE.Mesh(all, material); m.castShadow = m.receiveShadow = true; out.add(m);
   }
-  for (const p of sleepers) { p.position.z += step; if (p.position.z > 5) p.position.z -= 90; }
-  for (const i of items) {
-    i.o.position.z += step;
-    if (i.type === "coin" || i.type === "token") i.o.rotation.y += dt*4;
-    if (i.done || Math.abs(i.o.position.z) > (i.type === "train" ? 4 : .9) || Math.abs(i.l*2.2 - hero.position.x) > 1) continue;
-    if (i.type === "coin") {
-      if (hero.position.y < 1.3) { i.done = true; i.o.visible = false; coins++; play("coin"); }
-    }
-    else if (i.type === "token") {
-      i.done = true; i.o.visible = false; count = 1; play("coin"); say("⚡ Ek takkar maaf!");
-    }
-    else if (!(i.type === "jump" && hero.position.y > .7) && !(i.type === "slide" && slide > 0)) {
-      i.done = true; i.o.visible = false;
-      if (count) { count = 0; tone(600,.4,"sawtooth",.2,80); say("Bach gaya! Shield khatam 😅"); }
-      else if (danger > 0) return over();
-      else { danger = 8; tone(300,.5,"sawtooth",.25,60); say("Sambhal ke! Teer paas aa gaya! 🏹"); }
-    }
-  }
-  items = items.filter(i => { if (i.o.position.z < 8) return true; scene.remove(i.o); return false; });
-
-  chatT -= dt;
-  if (chatT <= 0) {
-    const p = document.createElement("div");
-    p.textContent = pick(["chai_lover","desi_tadka","golu_07","priya.eats"]) + ": " +
-      pick(["Bhai bhaag! 😂","Paise de de yaar","Teer kidhar laga? 😂","LEGEND 🔥","Pichhe dekh!"]);
-    $("chat").append(p);
-    if ($("chat").children.length > 4) $("chat").firstChild.remove();
-    chatT = 1.5;
-  }
-  $("views").textContent = "⭐ " + String(Math.floor(dist)).padStart(5,"0");
-  $("coins").textContent = coins + " 🪙";
-  $("count").textContent = count ? "⚡ SHIELD ON" : "⚡ khaali";
-  $("fill").style.width = (fire > 0 ? fire/6 : meter/15)*100 + "%";
+  return out;
 }
 
-// peecha karte teer
-const chasing = [-1.1,-.4,.4,1.1,0].map((dx,k) => ({ a: arrow(scene, 0, 2, 3), dx, k }));
-// naach ka dhol
-let beat = 0;
-setInterval(() => {
-  if (!running || paused) return;
-  const n = beat++ % 8;
-  if (n === 0 || n === 3 || n === 4) tone(140,.15,"sine",.35,50);
-  if (n % 2) tone(900,.03,"triangle",.05);
-  tone([392,440,494,440,587,494,440,392][n], .12, "triangle", .05);
-}, 170);
-function dance(time){
-  const d = time/170;
-  hero.arms.forEach((a,k) => {
-    const side = k ? 1 : -1;
-    a.rotation.x = 0;
-    a.rotation.z = side * (2.3 + Math.sin(d*Math.PI/2 + k*Math.PI)*.6);
-  });
-  hero.rotation.y = Math.sin(d*Math.PI/4)*.6;
-  hero.rotation.z = Math.sin(d*Math.PI/2)*.14;
-}
-let last = performance.now();
-function frame(now){
-  slow = now - last > 24 ? slow + 1 : Math.max(0, slow - 1);
-  if (slow > 40 && ratio > 1) { ratio = Math.max(1, ratio - .5); ren.setPixelRatio(ratio); resize(); slow = 0; }
-  const dt = Math.min((now-last)/1000, .05); last = now;
-  if (running && !paused) {
-    t += dt*12; update(dt);
-    hero.position.x += (lane*2.2 - hero.position.x) * Math.min(1, dt*14);
-    hero.position.y = jump > 0 ? Math.sin((1 - jump/.65)*Math.PI)*2 : 0;
-    hero.scale.y = slide > 0 ? .5 : 1;
-    [hero].forEach(p => {
-      p.legs.forEach((l,k) => l.rotation.x = Math.sin(t + k*Math.PI)*.9);
-      p.knees.forEach((n,k) => n.rotation.x = -Math.max(0, Math.cos(t + k*Math.PI))*1.4);
-      p.arms.forEach((a,k) => a.rotation.x = -Math.sin(t + k*Math.PI)*.9);
-    });
-    hero.shadow.position.y = (.03 - hero.position.y) / hero.scale.y;
-  }
-  if (!crashed && !paused) dance(now); else if (crashed) hero.rotation.y = hero.rotation.z = 0;
-  for (const c of chasing) {
-    c.a.visible = !crashed && back < 7;
-    c.a.scale.set(.8,.8,.8);
-    if (!paused) c.a.position.set(hero.position.x + c.dx + Math.sin(now/300 + c.k)*.25,
-      1.4 + Math.sin(now/220 + c.k*2)*.5, back + Math.sin(now/500 + c.k*1.3));
-  }
-  // shuru mein aur thokar ke baad paas, warna camera ke peeche
-  if (running && !paused) back += ((dist < 60 || danger > 0 ? 3 : 12) - back) * Math.min(1, dt*2);
-  if (crashed) chaser.position.set(hero.position.x, .9, Math.max(1.4, chaser.position.z - dt*12));
-  else if (!paused) chaser.position.set(chaser.position.x + (hero.position.x - chaser.position.x)*dt*3, 1.3 + Math.sin(now/200)*.25, back + Math.sin(now/600)*.3);
-  cam.position.set(hero.position.x*.6, 5.2, 7.5);
-  cam.lookAt(hero.position.x*.6, .8, -6);
-  if (crashed) { cam.position.set(hero.position.x+2.8, 2.6, 3.8); cam.lookAt(hero.position.x, 1, 0); }
-  ren.render(scene, cam);
-  requestAnimationFrame(frame);
-}
-
-function input(a){
-  if (!running || paused) return;
-  if (a === "left") lane = Math.max(-1, lane-1);
-  if (a === "right") lane = Math.min(1, lane+1);
-  if (a === "up" && jump === 0) { jump = .65; slide = 0; play("jump"); }
-  if (a === "down") { slide = .7; jump = 0; ; }
-}
-let sx = null, sy;
-addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
-addEventListener("pointermove", e => {
-  if (sx === null) return;
-  const dx = e.clientX-sx, dy = e.clientY-sy;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
-  input(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-  sx = null;
-});
-addEventListener("pointerup", () => sx = null);
-addEventListener("keydown", e => input({ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"}[e.key]));
-$("go").onclick = () => { $("intro").pause(); $("intro").style.display = "none"; start(); };
-for (const id of ["mute","pause"]) $(id).addEventListener("pointerdown", e => e.stopPropagation());
-$("mute").onclick = () => {
-  muted = !muted; $("intro").muted = muted; $("mute").textContent = muted ? "🔇" : "🔊";
-  if (muted && window.speechSynthesis) speechSynthesis.cancel();
-};
-$("pause").onclick = () => {
-  if (!running) return;
-  paused = !paused; $("pause").textContent = paused ? "▶" : "⏸";
-};
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && running) { paused = true; $("pause").textContent = "▶"; }
-});
-const home = { title: $("title").innerHTML, msg: $("msg").innerHTML };
-let storyOpen = false;
-$("tap").onclick = () => { $("tap").style.display = "none"; muted = false; $("mute").textContent = "🔊"; $("intro").muted = false; $("intro").play().catch(() => {}); };
-$("story").onclick = () => {
-  if (crashed) {
-    crashed = false; $("meme").style.display = "none"; $("intro").style.display = "block"; $("intro").play().catch(() => {}); $("title").innerHTML = home.title; $("msg").innerHTML = home.msg;
-    $("go").textContent = "▶ Bhaago!"; $("story").textContent = "📖 Kahani & Controls";
-    return;
-  }
-  storyOpen = !storyOpen;
-  $("msg").innerHTML = storyOpen ? "Udta teer Pintu ke peeche pad gaya!<br><br>← → lane badlo · ↑ kood · ↓ slide<br>🪙 Coin pakdo<br>⚡ Rare token = ek takkar maaf" : home.msg;
-  $("story").textContent = storyOpen ? "‹ Wapas" : "📖 Kahani & Controls";
-};
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
+// ===== LAYER 1: DETAILED GEOMETRY =====
+// lighting
