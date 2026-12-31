@@ -1039,5 +1039,44 @@ window.showBoard = async () => {
 };
 }
 </script>
+  <style>
+button{-webkit-tap-highlight-color:transparent;transition:scale .35s cubic-bezier(.34,1.8,.5,1),filter .2s}
+button:active{scale:.91;filter:brightness(1.15);transition-duration:.08s}
+button:disabled{filter:grayscale(1);pointer-events:none}
+#go{overflow:hidden}
+#go::before{content:"";position:absolute;top:0;bottom:0;width:40px;left:-70px;background:#fff8;transform:skewX(-20deg);animation:shine 2.6s infinite}
+@keyframes shine{40%,100%{left:120%}}
+#title{animation:float 2s ease-in-out infinite alternate}
+@keyframes float{to{margin-top:8px}}
+#panel,#tap{animation:fadeIn .35s}
+@keyframes fadeIn{from{opacity:0}}
+#modal>*{animation:popIn .4s cubic-bezier(.34,1.5,.5,1) backwards}
+@keyframes popIn{from{opacity:0;scale:.7}}
+.rip{position:fixed;z-index:98;width:24px;height:24px;margin:-12px;border-radius:50%;border:3px solid #fff;pointer-events:none}
+#modal.show{padding:10px!important;gap:6px!important}
+#panel:has(.stats) #nav button:nth-child(1),#panel:has(.stats) #nav button:nth-child(2){display:none}
+</style>
+<script>
+(() => {
+  document.querySelector('link[rel="manifest"]').href = "manifest.json";
+  addEventListener("pointerdown", e => {
+    if (!e.target.closest("button:not(:disabled)")) return;
+    const r = document.createElement("div");
+    r.className = "rip";
+    r.style.left = e.clientX + "px";
+    r.style.top = e.clientY + "px";
+    document.body.append(r);
+    r.animate([{scale:.4, opacity:1}, {scale:4, opacity:0}], 420).onfinish = () => r.remove();
+    if (S.vib) navigator.vibrate?.(10);
+  }, true);
+  const c = document.getElementById("coins");
+  let last = c.textContent;
+  new MutationObserver(() => {
+    if (c.textContent === last) return;
+    last = c.textContent;
+    c.animate([{scale:1}, {scale:1.3}, {scale:1}], 250);
+  }).observe(c, {childList:true});
+})();
+</script>
 </body>
 </html>
