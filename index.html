@@ -1328,5 +1328,39 @@ button:active{scale:.96}
   };
 })();
 </script>
+  <style>
+button{transition:scale .1s ease-out,filter .1s!important}
+button:active{scale:.96}
+#modal,#modal>*{animation:none!important}
+#modal>button#exitb{width:min(100%,340px)!important;height:auto!important;border-radius:16px!important;font-size:22px!important}
+#modal>button#exitb::after{content:none}
+</style>
+<script>
+(() => {
+  const oldPause = pauseMenu;
+  pauseMenu = () => {
+    oldPause();
+    const exit = el("button", "🚪 Exit", $("modal"));
+    exit.id = "exitb";
+    exit.onclick = () => {
+      const m = show("exit");
+      el("h2", "Game band karein?", m);
+      el("div", "Is run ka score save nahi hoga.", m);
+      el("button", "🚪 Haan, Exit", m).onclick = () => {
+        window.close();
+        setTimeout(() => {
+          const x = show("bye");
+          el("h2", "👋 Phir milenge!", x);
+          el("div", "Ab aap ye tab band kar sakte hain.", x);
+          const back = el("button", "▶ Wapas khelein", x);
+          back.id = "exitb";
+          back.onclick = () => location.reload();
+        }, 300);
+      };
+      el("button", "Cancel", m).onclick = pauseMenu;
+    };
+  };
+})();
+</script>
 </body>
 </html>
