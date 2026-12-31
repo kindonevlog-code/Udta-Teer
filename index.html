@@ -490,7 +490,7 @@ function loadModel(){
     let base;
     for (const name of ["run","jump","slide","fly","idle"]) {
       try {
-        const clip = (await get(name + ".fbx")).animations.sort((a,b) => b.tracks.length - a.tracks.length || b.duration - a.duration)[0];
+        const clip = (await get(name + ".fbx").catch(e => name === "jump" ? get("jummp.fbx") : Promise.reject(e))).animations.sort((a,b) => b.tracks.length - a.tracks.length || b.duration - a.duration)[0];
         for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) {
           const v = t.values; base ||= [v[0], v[1], v[2]];
           for (let i = 0; i < v.length; i += 3) { v[i] = base[0]; v[i+2] = base[2]; if (name === "jump" || name === "fly") v[i+1] = base[1]; }
