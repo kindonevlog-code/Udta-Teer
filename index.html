@@ -1402,5 +1402,17 @@ button:active{scale:.96}
   };
 })();
   </script>
+  <script>
+(() => {
+  const oldPause = pauseMenu;
+  pauseMenu = () => {
+    oldPause();
+    const [keep, ...extra] = [...$("modal").querySelectorAll("button")]
+      .filter(b => b.textContent.includes("Exit"));
+    extra.forEach(b => b.remove());
+    if (keep) $("modal").append(keep);
+  };
+})();
+  </script>
 </body>
 </html>
