@@ -170,6 +170,8 @@ addEventListener("error", e => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.6.9/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -459,6 +461,47 @@ for (let i = 0; i < 8; i++) {
   b.position.set((i%2 ? 1 : -1)*5.8, .12, -i*10.5); b.rotation.y = i%3 ? 0 : Math.PI;
   scene.add(b); moving.push(b);
 }
+let model, mixer, acts = {}, current;
+function attach(){
+  if (!model || S.sel !== 0) return;
+  hero.children.forEach(c => c.visible = false); hero.add(model);
+}
+function animate(dt){
+  if (!model || model.parent !== hero) return;
+  const want = !running ? "idle" : fly > 0 ? "fly" : jump > 0 ? "jump" : slide > 0 ? "slide" : "run";
+  const next = acts[want] || acts.run;
+  if (next && next !== current) {
+    const len = next.getClip().duration;
+    next.reset().setEffectiveTimeScale(want === "jump" ? len/.65 : want === "slide" ? len/.7 : 1).fadeIn(.12).play();
+    if (current) current.fadeOut(.12);
+    current = next;
+  }
+  hero.scale.y = 1; if (running) hero.rotation.x = 0;
+  mixer.update(paused ? 0 : dt);
+}
+function loadModel(){
+  if (!THREE.FBXLoader) return;
+  const loader = new THREE.FBXLoader(), get = url => new Promise((ok, no) => loader.load(url, ok, undefined, no));
+  get("character.fbx").then(async body => {
+    const box = new THREE.Box3().setFromObject(body), k = 2.6 / (box.max.y - box.min.y);
+    body.scale.multiplyScalar(k); body.position.y = -box.min.y * k; body.rotation.y = Math.PI;
+    body.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    const m = new THREE.AnimationMixer(body), found = {};
+    let base;
+    for (const name of ["run","jump","slide","fly","idle"]) {
+      try {
+        const clip = (await get(name + ".fbx")).animations.sort((a,b) => b.tracks.length - a.tracks.length || b.duration - a.duration)[0];
+        for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) {
+          const v = t.values; base ||= [v[0], v[1], v[2]];
+          for (let i = 0; i < v.length; i += 3) { v[i] = base[0]; v[i+2] = base[2]; if (name === "jump" || name === "fly") v[i+1] = base[1]; }
+        }
+        found[name] = m.clipAction(clip);
+      } catch (e) { console.warn("Animation missing: " + name); }
+    }
+    if (!found.run) return;
+    model = body; mixer = m; acts = found; pics = []; attach();
+  }).catch(() => console.warn("character.fbx not found, using the built-in hero"));
+}
 const CH = [
   ["Pintu",0,"No special power",0xffc300,0x1d4ed8],
   ["Rani",100,"Magnet: coins from all lanes",0xe63946,0x222222],
@@ -477,6 +520,7 @@ function makeHero(){
   if (n === 2) torus(.28,.045,0xffd23f,0,2.28,0,hero).rotation.x = Math.PI/2;
   if (n === 3) { ball(.31,0xe85d04,0,2.35,0,hero).scale.y = .65; ball(.14,0xc9d1da,0,1.93,-.18,hero); }
   if (n === 4) for (const x of [-.18,.18]) { cyl(.13,.13,.6,0x9aa3ad,x,1.3,.38,hero); box(.2,.07,.05,0x39f0ff,x/2,2.14,-.29,hero); }
+  attach();
 }
 makeHero();
 const chaser = arrow(scene, 0, 1.3, 3);
@@ -773,6 +817,7 @@ function frame(now){
   document.body.classList.toggle("playing", running);
   if (!running && !crashed) { chaser.visible = false; chasing.forEach(c => c.a.visible = false); }
   else if (running) chaser.visible = back < 7;
+  animate(dt);
   ren.render(scene, cam);
   requestAnimationFrame(frame);
 }
@@ -923,6 +968,7 @@ document.addEventListener("click", e => {
 }, true);
 const shopBtn = el("button", "🛒 Shop", $("nav")); shopBtn.id = "shop"; shopBtn.onclick = shop;
 apply();
+loadModel();
 $("pause").onclick = e => { e.stopPropagation(); if (running) pauseMenu(); };
 $("chars").onclick = () => menu("chars");
 $("tap").onclick = () => { $("tap").style.display = "none"; apply(); $("intro").play().catch(() => {}); };
