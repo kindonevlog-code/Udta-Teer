@@ -124,6 +124,9 @@ body:not(.playing) .chip,body:not(.playing) .icon{display:none!important}
 #nav #shop{right:10px;top:150px;width:78px;height:72px}
 #panel:has(.stats) #nav #shop{display:none}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1266c9">
 </head>
 <body>
 <div id="loader" style="position:fixed;inset:0;z-index:99;background:#62b2e3;display:flex;align-items:center;justify-content:center;animation:bye .4s 5s forwards">
@@ -152,6 +155,7 @@ body:not(.playing) .chip,body:not(.playing) .icon{display:none!important}
 </div>
 <button id="fly" style="position:fixed;right:14px;bottom:28px;width:110px;z-index:2">🪽 FLY</button>
 <div id="modal" style="position:fixed;inset:0;z-index:6;background:#14083af5;color:#fff;display:none;flex-direction:column;align-items:center;gap:8px;overflow:auto;padding:24px"></div>
+<div id="pow" class="chip" hidden style="position:fixed;left:50%;translate:-50% 0;top:96px;z-index:2;padding:6px 16px;font-weight:800"></div>
 <div id="tap" style="position:fixed;inset:0;z-index:5;background:#1a0a04cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
   <h1>Udta Teer</h1><div style="font-size:90px">🏹</div><h2>Tap to start</h2><p>🔊 Sound on</p>
 </div>
@@ -502,6 +506,13 @@ const coinTex = texture(128, 128, c => {
   c.fill();
 });
 const builders = {
+  magnet(g){
+    const u = torus(.45,.16,0xe11d48,0,1.15,0,g); u.geometry = new THREE.TorusGeometry(.45,.16,10,24,Math.PI);
+    for (const x of [-.45,.45]) { box(.32,.35,.32,0xe11d48,x,.98,0,g); box(.32,.18,.32,0xdde3ea,x,.72,0,g); }
+  },
+  double(g){
+    for (const [x,y] of [[-.28,.9],[.28,1.35]]) { const c = cyl(.42,.42,.14,0x22c55e,x,y,0,g,24); c.rotation.x = Math.PI/2; torus(.42,.06,0xffffff,x,y,0,g); }
+  },
   coin(g){
     const face = memo("coinMat", () => new THREE.MeshStandardMaterial({map:coinTex, metalness:.6, roughness:.3, emissive:0x2a1800}));
     const m = mesh(new THREE.CylinderGeometry(.46,.46,.12,32), 0xffffff, 0,1,0, g);
@@ -583,7 +594,7 @@ function makeItem(type){
 }
 function free(o){ scene.remove(o); (pool[o.userData.key] ||= []).push(o); }
 
-let coins = 0, danger = 0, back = 3, nextToken, lane, jump, slide, items = [], dist, views, count, meter, fire, speed, gap, chatT, t = 0, running = false, best = 0, audio, crashed = false, hits = 0;
+let coins = 0, danger = 0, back = 3, nextToken, lane, jump, slide, items = [], dist, views, count, meter, fire, speed, gap, chatT, t = 0, running = false, best = 0, audio, crashed = false, hits = 0, mag = 0, dbl = 0, nextPower = 120;
 try { best = +localStorage.getItem("teerBestM") || 0; } catch (e) {}
 
 let muted = false, paused = false, step16 = 0, noiseBuf;
@@ -624,7 +635,7 @@ function play(n){
 function start(){
   items.forEach(i => free(i.o)); items = [];
   lane = jump = slide = dist = views = count = meter = fire = gap = chatT = 0;
-  coins = 0; hits = 0; danger = 0; back = 3; fly = cool = 0; speed = 14; count = S.sel === 3 ? 1 : 0; nextToken = 40 + Math.random()*40; if (!count && S.shields > 0) { count = 1; S.shields--; save(); } running = true; stuck.forEach(a => hero.remove(a)); stuck = []; crashed = false; $("fx").style.display = "none"; paused = false; step16 = 0; $("pause").textContent = "⏸";
+  coins = 0; hits = 0; mag = dbl = 0; nextPower = 120; danger = 0; back = 3; fly = cool = 0; speed = 17; count = S.sel === 3 ? 1 : 0; nextToken = 40 + Math.random()*40; if (!count && S.shields > 0) { count = 1; S.shields--; save(); } running = true; stuck.forEach(a => hero.remove(a)); stuck = []; crashed = false; $("fx").style.display = "none"; paused = false; step16 = 0; $("pause").textContent = "⏸";
   hero.rotation.x = 0; hero.position.x = 0;
   $("panel").style.display = "none";
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -652,9 +663,9 @@ function over(){
 }
 
 function update(dt){
-  speed += dt*.25;
+  speed = Math.min(30, speed + dt*.4);
   const v = speed * (fire > 0 ? 1.4 : 1), step = v*dt;
-  danger -= dt; fly = Math.max(0, fly-dt); cool = Math.max(0, cool-dt); $("fly").textContent = fly > 0 ? "🪽 "+Math.ceil(fly) : cool > 0 ? "⏳ "+Math.ceil(cool) : "🪽 FLY"; dist += step; views += step * (fire > 0 ? 2 : 1);
+  danger -= dt; fly = Math.max(0, fly-dt); mag = Math.max(0, mag-dt); dbl = Math.max(0, dbl-dt); $("pow").textContent = [mag > 0 ? "🧲 " + Math.ceil(mag) + " s" : "", dbl > 0 ? "2× " + Math.ceil(dbl) + " s" : ""].join(" ").trim(); $("pow").hidden = !(mag > 0 || dbl > 0); cool = Math.max(0, cool-dt); $("fly").textContent = fly > 0 ? "🪽 "+Math.ceil(fly) : cool > 0 ? "⏳ "+Math.ceil(cool) : "🪽 FLY"; dist += step; views += step * (fire > 0 ? 2 : 1);
   fire = Math.max(0, fire-dt); jump = Math.max(0, jump-dt); slide = Math.max(0, slide-dt);
 
   road.material.map.offset.y += step * 60/200; for (const w of walks) w.offset.y += step * 160/200; soil.offset.y += step * 80/200;
@@ -667,20 +678,24 @@ function update(dt){
     const l = pick([-1,0,1]);
     let type = pick(["jump","slide","auto","bus","bus","coin","coin","coin"]);
     if (dist >= nextToken) { type = "token"; nextToken = dist + 300 + Math.random()*250; }
+    else if (dist >= nextPower) { type = pick(["magnet","double"]); nextPower = dist + 150 + Math.random()*120; }
     const n = type === "coin" ? 5 : 1;
     for (let k = 0; k < n; k++) {
       const o = makeItem(type);
       o.position.set(l*2.2, 0, -60 - k*1.8);
       items.push({o, type, l});
     }
-    gap = 13;
+    gap = Math.max(10, 12.5 - dist/400);
   }
   for (const i of items) {
     i.o.position.z += step * (i.type === "bus" || i.type === "auto" ? 1.12 : 1);
-    if (i.type === "coin" || i.type === "token") i.o.rotation.y += dt*4;
-    if (i.done || Math.abs(i.o.position.z) > (i.type === "bus" ? 3 : .9) || Math.abs(i.l*2.2 - hero.position.x) > (S.sel === 1 && i.type === "coin" ? 5 : 1)) continue;
+    if (["coin","token","magnet","double"].includes(i.type)) i.o.rotation.y += dt*4;
+    if (i.done || Math.abs(i.o.position.z) > (i.type === "bus" ? 3 : .9) || Math.abs(i.l*2.2 - hero.position.x) > ((S.sel === 1 || mag > 0) && i.type === "coin" ? 5 : 1)) continue;
     if (i.type === "coin") {
-      if (hero.position.y < 1.3 || fly > 0) { i.done = true; i.o.visible = false; coins += S.sel === 2 ? 2 : 1; play("coin"); }
+      if (hero.position.y < 1.3 || fly > 0) { i.done = true; i.o.visible = false; coins += (S.sel === 2 ? 2 : 1) * (dbl > 0 ? 2 : 1); play("coin"); }
+    }
+    else if (i.type === "magnet" || i.type === "double") {
+      i.done = true; i.o.visible = false; if (i.type === "magnet") mag = 8; else dbl = 10; play("coin");
     }
     else if (i.type === "token") {
       i.done = true; i.o.visible = false; count = 1; play("coin");
@@ -900,6 +915,12 @@ const nav = el("div", "", $("panel")); nav.id = "nav"; el("button", "🎯 Missio
 const wallet = el("div", "", $("panel")); wallet.id = "top"; el("div", "🪙 " + S.bank, wallet).id = "wallet"; $("wallet").className = "pill";
 $("board").textContent = "🏆 Ranks"; $("login").textContent = "👤 Profile"; $("chars").textContent = "🧍 Heroes"; $("login").onclick = profile;
 $("board").onclick = () => { const m = show("board"); if (window.showBoard) return window.showBoard(); el("h2", "🏆 Leaderboard", m); el("div", "Works on your hosted link, not in this preview.", m); el("button", "‹ Back", m).onclick = () => show("home"); };
+const wake = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} };
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; wake();
+  if (/^(Claim|Unlock|Tap again)/.test(b.textContent)) [660,880,1320].forEach((f,i) => setTimeout(() => tone(f,.14,"triangle",.15), i*90));
+  else tone(520,.06,"square",.05,780);
+}, true);
 const shopBtn = el("button", "🛒 Shop", $("nav")); shopBtn.id = "shop"; shopBtn.onclick = shop;
 apply();
 $("pause").onclick = e => { e.stopPropagation(); if (running) pauseMenu(); };
@@ -910,7 +931,7 @@ $("story").onclick = () => {
   $("wallet").textContent = "🪙 " + S.bank; crashed = false; $("meme").style.display = "none"; $("title").innerHTML = home.title; $("msg").innerHTML = home.msg;
   $("go").textContent = "▶ Play"; $("story").textContent = "⚙ Settings";
 };
-function takeOff(){ if (running && !paused && !cool) { fly = (S.sel === 4 ? 7 : 4) + (S.up || 0); cool = S.sel === 4 ? 14 : 20; jump = slide = 0; S.flies = (S.flies||0)+1; } }
+function takeOff(){ if (running && !paused && !cool) { fly = (S.sel === 4 ? 7 : 4) + (S.up || 0); cool = S.sel === 4 ? 14 : 20; jump = slide = 0; tone(220,.5,"sawtooth",.12,880); S.flies = (S.flies||0)+1; } }
 $("fly").onpointerdown = e => { e.stopPropagation(); takeOff(); };
 addEventListener("keydown", e => { if (e.key === "f") takeOff(); });
 requestAnimationFrame(frame);
