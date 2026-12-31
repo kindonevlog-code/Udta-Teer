@@ -479,9 +479,15 @@ function animate(dt){
   hero.scale.y = 1; if (running) hero.rotation.x = 0;
   mixer.update(paused ? 0 : dt);
 }
+function note(t){
+  let n = $("mstat");
+  if (!n) { n = document.createElement("div"); n.id = "mstat"; n.style.cssText = "position:fixed;left:6px;right:6px;top:64px;z-index:50;background:#000c;color:#fff;font:13px monospace;padding:6px;border-radius:8px;pointer-events:none"; document.body.append(n); }
+  n.textContent = t; n.hidden = !t;
+}
 function loadModel(){
-  if (!THREE.FBXLoader) return;
-  const loader = new THREE.FBXLoader(), get = url => new Promise((ok, no) => loader.load(url, ok, undefined, no));
+  if (!THREE.FBXLoader) return note("v2: FBXLoader did not load");
+  note("v2: loading character…");
+  const loader = new THREE.FBXLoader(), get = url => new Promise((ok, no) => loader.load(url, ok, e => { if (url === "character.fbx") note("v2: character " + Math.round(e.loaded/1048576*10)/10 + " MB"); }, no));
   get("character.fbx").then(async body => {
     const box = new THREE.Box3().setFromObject(body), k = 2.6 / (box.max.y - box.min.y);
     body.scale.multiplyScalar(k); body.position.y = -box.min.y * k; body.rotation.y = Math.PI;
@@ -496,11 +502,11 @@ function loadModel(){
           for (let i = 0; i < v.length; i += 3) { v[i] = base[0]; v[i+2] = base[2]; if (name === "jump" || name === "fly") v[i+1] = base[1]; }
         }
         found[name] = m.clipAction(clip);
-      } catch (e) { console.warn("Animation missing: " + name); }
+      } catch (e) { console.warn("Animation missing: " + name); note("v2: " + name + " failed: " + (e.message || e.type || (e.target && e.target.status) || e)); }
     }
-    if (!found.run) return;
-    model = body; mixer = m; acts = found; pics = []; attach();
-  }).catch(() => console.warn("character.fbx not found, using the built-in hero"));
+    if (!found.run) return note($("mstat").textContent + " | no run animation");
+    model = body; mixer = m; acts = found; pics = []; attach(); const got = Object.keys(found); note(got.length === 5 ? "" : $("mstat").textContent + " | loaded: " + got.join(", "));
+  }).catch(e => note("v2: character failed: " + (e.message || (e.target && e.target.status) || e.type || e)));
 }
 const CH = [
   ["Pintu",0,"No special power",0xffc300,0x1d4ed8],
