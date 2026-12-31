@@ -1202,5 +1202,42 @@ button:disabled{filter:grayscale(1);pointer-events:none}
   };
 })();
   </script>
+  <style>
+#hud{position:fixed;left:10px;top:124px;width:120px;z-index:2;display:none;color:#fff;font-weight:800;text-shadow:0 2px 3px #000;pointer-events:none}
+body.playing #hud{display:block}
+#hud i{display:block;height:10px;border:2px solid #fff;border-radius:9px;overflow:hidden;background:#1b2a44}
+#hud b{display:block;height:100%;width:0;background:#ffd23f}
+#lvl{position:fixed;top:22%;width:100%;text-align:center;z-index:4;font-size:44px;font-weight:800;color:#ffd23f;text-shadow:0 4px 0 #3b0a6e;pointer-events:none;opacity:0}
+</style>
+<script>
+(() => {
+  const hud = document.createElement("div");
+  hud.id = "hud";
+  hud.innerHTML = "<div></div><i><b></b></i><div></div>";
+  const big = document.createElement("div");
+  big.id = "lvl";
+  document.body.append(hud, big);
+  const [label, bar, hearts] = hud.children;
+  let level = 1;
+  const oldUpdate = update;
+  update = dt => {
+    const h = hits, shield = count;
+    oldUpdate(dt);
+    if (hits > h || count < shield) {
+      ren.domElement.animate(
+        [0, -14, 12, -8, 5, 0].map(x => ({transform: `translateX(${x}px)`})), 350);
+    }
+    const now = 1 + Math.floor(dist / 500);
+    if (now > level) {
+      big.textContent = "LEVEL " + now + "!";
+      big.animate([{opacity:0, scale:.5}, {opacity:1, scale:1.2}, {opacity:0, scale:1}], 1200);
+    }
+    level = now;
+    label.textContent = "Level " + level;
+    bar.firstChild.style.width = (dist % 500) / 5 + "%";
+    hearts.textContent = danger > 0 ? "❤️🖤" : "❤️❤️";
+  };
+})();
+</script>
 </body>
 </html>
