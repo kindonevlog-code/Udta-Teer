@@ -1167,5 +1167,40 @@ button:disabled{filter:grayscale(1);pointer-events:none}
   };
 })();
   </script>
+  <script>
+(() => {
+  const oldOver = over;
+  over = () => {
+    const prev = best;
+    oldOver();
+    const record = Math.floor(dist) > prev;
+    setTimeout(() => {
+      if (!crashed) return;
+      document.querySelectorAll("#msg .stats>div").forEach(d => {
+        const t = d.firstChild, text = t.nodeValue, n = parseInt(text) || 0, t0 = performance.now();
+        const step = now => {
+          const p = Math.max(0, Math.min(1, (now - t0) / 900));
+          t.nodeValue = text.replace(n, Math.round(n * p));
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+      if (!record) return;
+      $("title").textContent = "Naya Record! 🏆";
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement("div");
+        c.style.cssText = "position:fixed;top:-20px;width:9px;height:14px;z-index:98;pointer-events:none";
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.background = pick(["#ffd23f", "#ff2e88", "#39f0ff", "#3fc445"]);
+        document.body.append(c);
+        c.animate(
+          [{transform: "none"}, {transform: `translateY(105vh) rotate(${Math.random() * 900}deg)`}],
+          {duration: 1600 + Math.random() * 1200, delay: Math.random() * 400, fill: "forwards"}
+        ).onfinish = () => c.remove();
+      }
+    }, 1300);
+  };
+})();
+  </script>
 </body>
 </html>
