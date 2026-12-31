@@ -1239,5 +1239,28 @@ body.playing #hud{display:block}
   };
 })();
 </script>
+  <style>
+#nav #help{right:10px;top:234px;width:78px;height:72px}
+#panel:has(.stats) #nav #help{display:none}
+</style>
+<script>
+(() => {
+  const b = el("button", "❓ Help", $("nav"));
+  b.id = "help";
+  b.onclick = () => {
+    const m = show("help");
+    el("h2", "❓ Kaise Khelein", m);
+    for (const t of [
+      "👈👉 Swipe: lane badlo",
+      "👆 Upar swipe: kood jao",
+      "👇 Neeche swipe: phislo",
+      "🏹 Paas se teer nikle: +5 coins",
+      "✋ PAKDO: apni lane ka teer wapas maaro",
+      "🪽 SAWARI: teer ke saath udo"
+    ]) el("div", t, m);
+    el("button", "‹ Back", m).onclick = () => show("home");
+  };
+})();
+</script>
 </body>
 </html>
