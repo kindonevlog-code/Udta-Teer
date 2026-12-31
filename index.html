@@ -1262,5 +1262,35 @@ body.playing #hud{display:block}
   };
 })();
 </script>
+  <script>
+(() => {
+  const oldTone = tone, oldPlay = play, oldMenu = menu;
+  tone = (f, d = .1, type = "square", vol = .08, end = f) => {
+    const music = (type === "sine" && d === .15) ||
+                  (type === "triangle" && (d === .03 || d === .12));
+    const level = (music ? S.mv : S.sv) ?? 1;
+    if (level > 0) oldTone(f, d, type, vol * level, end);
+  };
+  play = n => {
+    sounds[n].volume = S.sv ?? 1;
+    if ((S.sv ?? 1) > 0) oldPlay(n);
+  };
+  menu = kind => {
+    oldMenu(kind);
+    if (kind !== "set") return;
+    const m = $("modal");
+    for (const [key, label] of [["mv", "🎵 Music volume"], ["sv", "🔔 Sound volume"]]) {
+      const value = S[key] ?? 1;
+      const b = el("button", label + ": " + value * 100 + "%", m);
+      b.onclick = () => {
+        S[key] = value >= 1 ? 0 : value + .25;
+        save();
+        menu("set");
+      };
+      m.insertBefore(b, m.lastElementChild.previousElementSibling);
+    }
+  };
+})();
+  </script>
 </body>
 </html>
