@@ -1362,5 +1362,45 @@ button:active{scale:.96}
   };
 })();
 </script>
+  <style>
+#modal>button#exitb{width:min(100%,340px)!important;height:auto!important;border-radius:16px!important;font-size:22px!important}
+#modal>button#exitb::after{content:none}
+</style>
+<script>
+(() => {
+  const goMenu = () => {
+    const shields = S.shields;
+    start();
+    S.shields = shields; save();
+    running = false; paused = false; crashed = false; fly = 0;
+    hero.scale.y = 1;
+    $("pow").hidden = true;
+    $("meme").style.display = "none";
+    $("title").innerHTML = home.title;
+    $("msg").innerHTML = home.msg;
+    $("go").textContent = "▶ Play";
+    $("story").textContent = "⚙ Settings";
+    show("home");
+    $("panel").style.display = "flex";
+  };
+  const oldPause = pauseMenu;
+  pauseMenu = () => {
+    oldPause();
+    const exit = $("exitb") || el("button", "🚪 Exit", $("modal"));
+    exit.id = "exitb";
+    exit.onclick = goMenu;
+  };
+})();
+</script>
+  <script>
+(() => {
+  const oldPause = pauseMenu;
+  pauseMenu = () => {
+    oldPause();
+    [...$("modal").querySelectorAll("button")]
+      .find(b => b.textContent.includes("Home"))?.remove();
+  };
+})();
+  </script>
 </body>
 </html>
