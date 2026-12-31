@@ -124,7 +124,7 @@ body:not(.playing) .chip,body:not(.playing) .icon{display:none!important}
 #nav #shop{right:10px;top:150px;width:78px;height:72px}
 #panel:has(.stats) #nav #shop{display:none}
 </style>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1266c9">
 </head>
@@ -1037,3 +1037,8 @@ window.showBoard = async () => {
 </script>
 </body>
 </html>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+</script>
