@@ -506,11 +506,15 @@ function fit(obj, w, h, d, alongX){
   turn.scale.setScalar(k); const out = new THREE.Group(); out.add(turn); return out;
 }
 function loadProps(){
-  if (!THREE.GLTFLoader) return;
+  if (!THREE.GLTFLoader) return note("v3: GLTFLoader did not load");
+  const done = [], bad = []; let left = 5;
+  const report = () => note(left || bad.length ? "v3: models ok: " + (done.join(", ") || "none") + " | waiting: " + left + (bad.length ? " | FAILED " + bad.join("; ") : "") : "");
+  report();
   const L = new THREE.GLTFLoader();
   if (THREE.DRACOLoader) L.setDRACOLoader(new THREE.DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/"));
   if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-  const get = (name, use) => L.load(name + ".glb", g => { try { use(g.scene); } catch (e) { console.warn(name, e); } }, undefined, e => console.warn("model failed: " + name, e));
+  const fail = (name, e) => { bad.push(name + ": " + (e && (e.message || (e.target && e.target.status) || e.type) || e)); };
+  const get = (name, use) => L.load(name + ".glb", g => { try { use(g.scene); done.push(name); } catch (e) { fail(name, e); } left--; report(); }, undefined, e => { fail(name, e); left--; report(); });
   const obstacle = (type, o) => { o.traverse(m => { if (m.isMesh) m.castShadow = true; }); props[type] = o; for (const k in pool) if (k.startsWith(type)) delete pool[k]; };
   get("bus-compressed", m => obstacle("bus", fit(m, 2, 2.8, 6, false)));
   get("barrier-compressed", m => obstacle("jump", fit(m, 1.9, 1.1, 1, true)));
