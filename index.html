@@ -195,10 +195,19 @@ function texture(w, h, paint){
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   paint(cv.getContext("2d")); const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t;
 }
-scene.background = texture(2, 256, c => {
-  const g = c.createLinearGradient(0,0,0,256);
-  g.addColorStop(0,"#1f86e8"); g.addColorStop(.45,"#9fd6ff"); g.addColorStop(1,"#e8f6ff");
-  c.fillStyle = g; c.fillRect(0,0,2,256);
+scene.background = texture(512, 1024, c => {
+  const g = c.createLinearGradient(0,0,0,1024);
+  g.addColorStop(0,"#3f6fae"); g.addColorStop(.25,"#7ba6d4"); g.addColorStop(.42,"#c5d9e8"); g.addColorStop(1,"#e4e6e4");
+  c.fillStyle = g; c.fillRect(0,0,512,1024);
+  for (let n = 0; n < 14; n++) {
+    const x = Math.random()*512, y = 40 + Math.random()*340;
+    for (let k = 0; k < 28; k++) {
+      const px = x + (Math.random()-.5)*150, py = y + (Math.random()-.5)*34, r = 10 + Math.random()*30;
+      const q = c.createRadialGradient(px,py,0,px,py,r);
+      q.addColorStop(0,"rgba(255,255,255,.22)"); q.addColorStop(1,"rgba(255,255,255,0)");
+      c.fillStyle = q; c.fillRect(px-r,py-r,r*2,r*2);
+    }
+  }
 });
 scene.fog.color.set(0xbfe3ff);
 ren.outputEncoding = THREE.sRGBEncoding;
@@ -223,7 +232,7 @@ scene.add(sun);
 for (let i = 0; i < 7; i++)
   for (let k = 0; k < 3; k++) {
     const cloud = new THREE.Mesh(new THREE.SphereGeometry(2 - k*.3, 10, 8), new THREE.MeshBasicMaterial({color:0xffffff, fog:false}));
-    cloud.position.set(-36 + i*12 + k*2.2, 18 + (i%3)*4 + (k%2), -95); cloud.scale.y = .6; scene.add(cloud);
+    cloud.position.set(-36 + i*12 + k*2.2, 18 + (i%3)*4 + (k%2), -95); cloud.scale.y = .6; cloud.visible = false; scene.add(cloud);
   }
 
 // geometry aur material cache: har shape ek hi baar banta hai
@@ -506,24 +515,26 @@ function fit(obj, w, h, d, alongX){
   turn.scale.setScalar(k); const out = new THREE.Group(); out.add(turn); return out;
 }
 function loadProps(){
-  if (!THREE.GLTFLoader) return note("v3: GLTFLoader did not load");
-  const done = [], bad = []; let left = 5;
-  const report = () => note(left || bad.length ? "v3: models ok: " + (done.join(", ") || "none") + " | waiting: " + left + (bad.length ? " | FAILED " + bad.join("; ") : "") : "");
-  report();
+  if (!THREE.GLTFLoader) return;
   const L = new THREE.GLTFLoader();
   if (THREE.DRACOLoader) L.setDRACOLoader(new THREE.DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/"));
   if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
-  const fail = (name, e) => { bad.push(name + ": " + (e && (e.message || (e.target && e.target.status) || e.type) || e)); };
-  const get = (name, use) => L.load(name + ".glb", g => { try { use(g.scene); done.push(name); } catch (e) { fail(name, e); } left--; report(); }, undefined, e => { fail(name, e); left--; report(); });
+  const get = (name, use) => L.load(name + ".glb", g => { try { use(g.scene); } catch (e) { console.warn(name, e); } }, undefined, e => console.warn("model failed: " + name, e));
   const obstacle = (type, o) => { o.traverse(m => { if (m.isMesh) m.castShadow = true; }); props[type] = o; for (const k in pool) if (k.startsWith(type)) delete pool[k]; };
-  get("bus-compressed", m => obstacle("bus", fit(m, 2, 2.8, 6, false)));
+  get("bus-compressed", m => obstacle("bus", (o => (o.scale.y = 1.15, new THREE.Group().add(o)))(fit(m, 2.15, 3.4, 8, false))));
+  get("auto-lite", m => obstacle("auto", fit(m, 1.9, 2.5, 3, false)));
+  get("cow-lite", m => obstacle("cow", fit(m, 1.8, 2, 2.6, false)));
+  get("tree-lite", m => {
+    const base = fit(m, 2.2, 4.5, 2.2);
+    for (let n = 0; n < 8; n++) { const t = base.clone(); t.position.set(n%2 ? 6 : -6, .1, -n*10.5 - 3); scene.add(t); moving.push(t); }
+  });
   get("barrier-compressed", m => obstacle("jump", fit(m, 1.9, 1.1, 1, true)));
   ["shop","shop2","shop3"].forEach((name, n) => get(name, m => {
-    const base = fit(m, 6.5, 5, 3.5);
+    const base = fit(m, 3.5, 5, 6.5);
     for (const [b, side, i] of shopRows) {
       if ((Math.floor(i/2) + (side > 0 ? 1 : 0)) % 3 !== n) continue;
       b.children.forEach(c => c.visible = false);
-      const copy = base.clone(); copy.rotation.y = -side*Math.PI/2; b.add(copy);
+      const copy = base.clone(); copy.rotation.y = side > 0 ? Math.PI : 0; b.add(copy);
     }
   }));
 }
@@ -770,7 +781,7 @@ function update(dt){
   gap -= step;
   if (gap <= 0) {
     const l = pick([-1,0,1]);
-    let type = pick(["jump","slide","auto","bus","bus","coin","coin","coin"]);
+    let type = pick(["jump","slide","auto","cow","bus","bus","coin","coin","coin"]);
     if (dist >= nextToken) { type = "token"; nextToken = dist + 300 + Math.random()*250; }
     else if (dist >= nextPower) { type = pick(["magnet","double"]); nextPower = dist + 150 + Math.random()*120; }
     const n = type === "coin" ? 5 : 1;
@@ -784,7 +795,7 @@ function update(dt){
   for (const i of items) {
     i.o.position.z += step * (i.type === "bus" || i.type === "auto" ? 1.12 : 1);
     if (["coin","token","magnet","double"].includes(i.type)) i.o.rotation.y += dt*4;
-    if (i.done || Math.abs(i.o.position.z) > (i.type === "bus" ? 3 : .9) || Math.abs(i.l*2.2 - hero.position.x) > ((S.sel === 1 || mag > 0) && i.type === "coin" ? 5 : 1)) continue;
+    if (i.done || Math.abs(i.o.position.z) > (i.type === "bus" ? 4 : .9) || Math.abs(i.l*2.2 - hero.position.x) > ((S.sel === 1 || mag > 0) && i.type === "coin" ? 5 : 1)) continue;
     if (i.type === "coin") {
       if (hero.position.y < 1.3 || fly > 0) { i.done = true; i.o.visible = false; coins += (S.sel === 2 ? 2 : 1) * (dbl > 0 ? 2 : 1); play("coin"); }
     }
