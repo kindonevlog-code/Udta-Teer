@@ -740,7 +740,7 @@ function noise(d, vol){
   v.gain.setValueAtTime(vol, n); v.gain.exponentialRampToValueAtTime(.001, n+d);
   src.connect(v); v.connect(audio.destination); src.start(n); src.stop(n+d);
 }
-const sounds = { coin: new Audio("coin.mp3"), jump: new Audio("jump.mp3") };
+const sounds = { coin: new Audio("coin.mp3?v=2"), jump: new Audio("jump.mp3") };
 for (const a of Object.values(sounds)) a.preload = "auto";
 function beepSound(n){
   if (n === "coin") { tone(988,.08,"square",.15); setTimeout(() => tone(1319,.2,"square",.15), 70); }
